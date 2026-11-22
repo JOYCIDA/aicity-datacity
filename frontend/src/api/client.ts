@@ -173,6 +173,21 @@ export async function chargerOffresDecouverte(latitude: number, longitude: numbe
   return r.elements;
 }
 
+// Vue « Cette semaine » : le backend trie par date de début, 500 offres par page au plus.
+// On lit les pages jusqu'à dépasser la date limite (5 pages au maximum, par sécurité).
+export async function chargerOffresSemaine(latitude: number, longitude: number, limite: number): Promise<OffreApi[]> {
+  const toutes: OffreApi[] = [];
+  for (let page = 1; page <= 5; page++) {
+    const r = await requete<{ elements: OffreApi[] }>(
+      `/citoyen/offres?latitude=${latitude}&longitude=${longitude}&rayonM=3000&taille=500&page=${page}&langue=${langue}`,
+    );
+    toutes.push(...r.elements);
+    const derniere = r.elements[r.elements.length - 1];
+    if (r.elements.length < 500 || !derniere || Date.parse(derniere.debut) > limite) break;
+  }
+  return toutes;
+}
+
 // Ouverture d'une fiche : le backend compte une vue anonyme (statistiques des entreprises dans
 // AiCity Pro). Appel discret : un échec ne bloque jamais l'affichage de la fiche.
 export function signalerVue(offreId: string): void {

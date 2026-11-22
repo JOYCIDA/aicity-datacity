@@ -1,5 +1,5 @@
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions, Linking, ActivityIndicator, type TextStyle } from 'react-native';
-import { ArrowUpRight, Globe } from 'lucide-react-native';
+import { ArrowUpRight, CalendarDays, ChevronRight, Globe } from 'lucide-react-native';
 import AiCityLogo from '../components/AiCityLogo';
 import CitySkyline from '../components/CitySkyline';
 import Decouvertes from '../components/Decouvertes';
@@ -18,12 +18,13 @@ type Props = {
   langue: Langue;
   onLangue: (langue: Langue) => void;
   onDecouvrir: (offre: OffreApi) => void;
+  onSemaine: () => void;
 };
 
 // Écrit dans les deux langues : un touriste doit le reconnaître avant d'avoir changé de langue.
 const TITRE_LANGUE = 'Langue · Language';
 
-export default function EcranAccueil({ categories, erreur, onReessayer, onRaccourci, langue, onLangue, onDecouvrir }: Props) {
+export default function EcranAccueil({ categories, erreur, onReessayer, onRaccourci, langue, onLangue, onDecouvrir, onSemaine }: Props) {
   const t = useTextes();
   // Sur téléphone, un logo plus petit laisse les envies visibles sans défiler.
   const { width, height } = useWindowDimensions();
@@ -123,6 +124,21 @@ export default function EcranAccueil({ categories, erreur, onReessayer, onRaccou
 
         <Decouvertes langue={langue} echelle={k} onOuvrir={onDecouvrir} />
 
+        {/* Pour prévoir plus tard : les événements datés des 7 prochains jours. */}
+        <Pressable
+          onPress={onSemaine}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.semaine,
+            { minHeight: z(56), gap: z(10), paddingHorizontal: z(18) },
+            pressed && styles.tuileAppuyee,
+          ]}
+        >
+          <CalendarDays size={z(22)} color={sombre.texte} strokeWidth={1.75} />
+          <Text style={[styles.semaineTexte, texte(styles.semaineTexte)]}>{t.semaine.lien}</Text>
+          <ChevronRight size={z(20)} color={sombre.texteSecondaire} />
+        </Pressable>
+
         <Text style={[styles.mention, texte(styles.mention)]}>{t.accueil.mention}</Text>
 
         {/* Lien vers l'espace entreprise : pas sur la borne, où personne ne gère son établissement. */}
@@ -201,6 +217,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   boutonTexte: { ...typo.sousTitre, color: sombre.surPrimaire },
+  semaine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    borderRadius: rayons.s,
+    borderWidth: 1,
+    borderColor: 'rgba(66, 168, 183, 0.35)',
+    backgroundColor: sombre.carte,
+  },
+  semaineTexte: { ...typo.corpsFort, fontFamily: polices.titre, color: sombre.texte },
   mention: { ...typo.corps, color: sombre.texteSecondaire, textAlign: 'center' },
   pro: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 6 },
   proTexte: { ...typo.legende, color: sombre.texteSecondaire },
