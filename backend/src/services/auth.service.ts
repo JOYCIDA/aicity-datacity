@@ -22,7 +22,7 @@ export async function inscrire(dto: InscriptionDto) {
   if (existant) throw conflict('Cette adresse e-mail est déjà utilisée');
 
   let verificationSiret = {};
-  if (dto.role === 'ENTREPRISE' && dto.entreprise.siret) {
+  if (dto.role === 'ENTREPRISE') {
     await siretLibre(dto.entreprise.siret);
     verificationSiret = await donneesSiret(dto.entreprise.siret);
   }

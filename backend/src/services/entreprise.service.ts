@@ -5,7 +5,7 @@ import { prisma } from '../prisma/client.js';
 import type { ModifierProfilDto } from '../schemas/entreprise.schema.js';
 import { entrepriseDto, selectionEntreprise } from '../utils/dto.js';
 import { verifierSiret } from '../clients/siret.client.js';
-import { conflict, forbidden, notFound } from '../utils/errors.js';
+import { conflict, forbidden, invalid, notFound } from '../utils/errors.js';
 
 /** Entreprise rattachée au compte connecté (404 si le compte n'en a pas). */
 export async function entrepriseDe(utilisateurId: string) {
@@ -38,9 +38,16 @@ export async function siretLibre(siret: string, entrepriseId?: string) {
   if (autre && autre.id !== entrepriseId) throw conflict('Ce numéro SIRET est déjà rattaché à un compte');
 }
 
-/** Contrôle le SIRET auprès de l'annuaire public : résultat à enregistrer avec le numéro (indicatif). */
+/**
+ * Contrôle le SIRET auprès de l'annuaire public (option stricte) : un numéro inconnu ou dont
+ * l'établissement est fermé est refusé (422). Annuaire indisponible ou désactivé : on laisse passer
+ * (`siretVerifie` reste faux), l'administrateur tranchera avec le justificatif.
+ */
 export async function donneesSiret(siret: string) {
   const verification = await verifierSiret(siret);
+  if (verification && !verification.verifie) {
+    throw invalid('SIRET inconnu ou établissement fermé', [{ path: ['entreprise', 'siret'] }]);
+  }
   return { siretVerifie: verification?.verifie ?? false, siretNomOfficiel: verification?.nom ?? null };
 }
 

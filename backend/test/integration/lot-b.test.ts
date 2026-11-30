@@ -141,7 +141,41 @@ describe.skipIf(!baseDisponible)('lot B', () => {
 
       const doublon = await request(app).post('/api/auth/inscription').send(corps(SIRET, 'autre@aicity.test'));
       expect(doublon.status).toBe(409);
-      expect((await request(app).post('/api/auth/inscription').send(corps(undefined, 'sans@aicity.test'))).status).toBe(201);
+      // Le SIRET est obligatoire à l'inscription d'une entreprise.
+      expect((await request(app).post('/api/auth/inscription').send(corps(undefined, 'sans@aicity.test'))).status).toBe(422);
+    });
+
+    it('option stricte : SIRET inconnu ou fermé refusé, annuaire en panne toléré', async () => {
+      const { env } = await import('../../src/config/env.js');
+      (env as { SIRET_FOURNISSEUR: string }).SIRET_FOURNISSEUR = 'annuaire';
+      const corps = (siret: string, email: string) => ({
+        role: 'ENTREPRISE',
+        email,
+        motDePasse: 'motdepasse123',
+        entreprise: { nom: 'Boulangerie', typeActivite: 'Commerce', adresse: '3 rue du Four, Paris', siret },
+      });
+      const repondre = (siege: object | null, status = 200) =>
+        vi.stubGlobal('fetch', async () =>
+          new Response(JSON.stringify({ results: siege ? [{ nom_complet: 'BOULANGERIE SAS', siege }] : [] }), { status }),
+        );
+      try {
+        repondre(null);
+        const inconnu = await request(app).post('/api/auth/inscription').send(corps('73282932000082', 'inconnu@aicity.test'));
+        expect(inconnu.status).toBe(422);
+        expect(inconnu.body.erreur.message).toBe('SIRET inconnu ou établissement fermé');
+        repondre({ siret: '73282932000082', etat_administratif: 'F' });
+        expect((await request(app).post('/api/auth/inscription').send(corps('73282932000082', 'ferme@aicity.test'))).status).toBe(422);
+        repondre({ siret: '73282932000082', etat_administratif: 'A' });
+        const ok = await request(app).post('/api/auth/inscription').send(corps('73282932000082', 'ouvert@aicity.test'));
+        expect(ok.status).toBe(201);
+        const profil = await request(app).get('/api/entreprise/profil').set(auth(ok.body.token));
+        expect(profil.body.entreprise).toMatchObject({ siretVerifie: true, siretNomOfficiel: 'BOULANGERIE SAS' });
+        repondre(null, 503);
+        expect((await request(app).post('/api/auth/inscription').send(corps('73282932000090', 'panne@aicity.test'))).status).toBe(201);
+      } finally {
+        vi.unstubAllGlobals();
+        (env as { SIRET_FOURNISSEUR: string }).SIRET_FOURNISSEUR = 'aucun';
+      }
     });
 
     it('refus de la photo : l’entreprise doit la changer avant de renvoyer l’offre', async () => {
