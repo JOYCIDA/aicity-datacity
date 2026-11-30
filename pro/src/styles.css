@@ -167,6 +167,15 @@ a {
 .bouton-large {
   width: 100%;
 }
+/* Action définitive (refus, suspension) : texte rouge sur blanc, jamais un aplat rouge criard */
+.bouton-danger {
+  background: var(--surface);
+  color: var(--erreur);
+  border-color: var(--erreur);
+}
+.bouton-danger:hover {
+  background: var(--erreur-fond);
+}
 
 /* ——— Champs de formulaire ——— */
 .champ {
@@ -1595,4 +1604,84 @@ fieldset.champ legend {
 .tableau-simple td,
 .tableau-simple th {
   padding: var(--e-s) var(--e-l);
+}
+
+/* ——— Administration ——— */
+/* États de contrôle : icône + texte, la couleur ne fait que renforcer */
+.etat-ok,
+.etat-alerte,
+.etat-neutre {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--e-xs);
+}
+.etat-ok {
+  color: var(--succes);
+}
+.etat-alerte {
+  color: var(--alerte);
+}
+.etat-ok svg,
+.etat-alerte svg,
+.etat-neutre svg {
+  flex-shrink: 0;
+  margin-top: 0.2em;
+}
+.cellule-pile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* Nombre d'éléments dans l'onglet actif */
+.filtre-nombre {
+  margin-left: var(--e-s);
+  padding: 0 var(--e-s);
+  border-radius: 999px;
+  background: var(--sur-nuit);
+  color: var(--nuit);
+  font-size: 13px;
+  font-weight: 600;
+}
+.decision-boutons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-m);
+}
+.lien-externe {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-xs);
+  align-self: flex-start;
+}
+.apercu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-s);
+}
+.apercu-justificatif {
+  display: block;
+  width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--fond);
+}
+.apercu-pdf {
+  height: 80vh;
+}
+/* Motifs fréquents : une ligne par motif, lisibles dans une colonne étroite */
+.motifs-frequents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-s);
+}
+.motifs-frequents .suggestion {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--e-s) var(--e-m);
+  border-radius: var(--rayon);
+  text-align: left;
+  line-height: 1.35;
 }

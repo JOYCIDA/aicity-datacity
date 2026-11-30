@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 
 // Même dessin que le logo de l'appli citoyen (frontend/src/components/AiCityLogo.tsx).
-export function Logo({ surNuit = false }: { surNuit?: boolean }) {
+// espace : « Pro » pour les entreprises, « Admin » pour l'administration.
+export function Logo({ surNuit = false, espace = 'Pro' }: { surNuit?: boolean; espace?: 'Pro' | 'Admin' }) {
   const fond = surNuit ? '#082B38' : '#FFFFFF';
   return (
-    <Link to="/" className="logo" aria-label="AiCity Pro, accueil">
+    <Link to={espace === 'Admin' ? '/admin' : '/'} className="logo" aria-label={`AiCity ${espace}, accueil`}>
       <svg viewBox="0 0 80 80" width="32" height="32" fill="none" aria-hidden="true">
         <rect x="6" y="38" width="12" height="28" rx="2" fill="#42A8B7" />
         <rect x="20" y="26" width="10" height="40" rx="2" fill="#42A8B7" />
@@ -25,7 +26,7 @@ export function Logo({ surNuit = false }: { surNuit?: boolean }) {
       <span className="logo-mot">
         Ai<span className="accent">City</span>
       </span>
-      <span className="logo-pro">Pro</span>
+      <span className="logo-pro">{espace}</span>
     </Link>
   );
 }

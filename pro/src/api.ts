@@ -33,6 +33,10 @@ export type Entreprise = {
   siretNomOfficiel: string | null;
 };
 
+// Décisions de l'administration sur un compte (backend/src/schemas/admin.schema.ts).
+// Valider ou refuser une demande, suspendre un compte actif, réactiver un compte suspendu.
+export type DecisionEntreprise = 'VALIDE' | 'REFUSE' | 'SUSPENDU' | 'REACTIVE';
+
 export type StatutOffre = 'EN_ATTENTE' | 'VALIDE' | 'REFUSE' | 'EN_PAUSE' | 'EXPIREE';
 
 export type Offre = {
@@ -232,4 +236,38 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ statut }),
     }).then((r) => r.offre),
+};
+
+// Espace administrateur (routes /admin, réservées au rôle ADMIN).
+export const admin = {
+  // Les plus anciennes demandes d'abord.
+  entreprises: (q: { statut: StatutCompte; page: number; taille: number }) =>
+    requete<Page<Entreprise>>(`/admin/entreprises?${new URLSearchParams({ statut: q.statut, page: String(q.page), taille: String(q.taille) })}`),
+
+  entreprise: (id: string) => requete<{ entreprise: Entreprise }>(`/admin/entreprises/${id}`).then((r) => r.entreprise),
+
+  // Motif obligatoire pour un refus ou une suspension (5 à 1000 caractères).
+  deciderEntreprise: (id: string, decision: DecisionEntreprise, motif?: string) =>
+    requete<{ entreprise: Entreprise }>(`/admin/entreprises/${id}/decision`, {
+      method: 'PATCH',
+      body: JSON.stringify(motif ? { decision, motif } : { decision }),
+    }).then((r) => r.entreprise),
+
+  // Le justificatif est protégé par le jeton : on le télécharge, puis on l'ouvre depuis la mémoire du navigateur.
+  justificatif: async (id: string): Promise<Blob> => {
+    const entetes = new Headers();
+    const valeur = jeton.lire();
+    if (valeur) entetes.set('Authorization', `Bearer ${valeur}`);
+    let reponse: Response;
+    try {
+      reponse = await fetch(`${API_URL}/admin/entreprises/${id}/justificatif`, { headers: entetes, cache: 'no-store' });
+    } catch {
+      throw new ErreurApi('Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.', 0, 'RESEAU');
+    }
+    if (!reponse.ok) {
+      const corps = await reponse.json().catch(() => null);
+      throw new ErreurApi(corps?.erreur?.message ?? 'Le justificatif n’a pas pu être ouvert.', reponse.status, corps?.erreur?.code);
+    }
+    return reponse.blob();
+  },
 };
