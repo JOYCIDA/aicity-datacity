@@ -1,0 +1,92 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  CompteCitoyen,
+  connecterCitoyen,
+  definirJetonCompte,
+  ErreurApi,
+  inscrireCitoyen,
+  lireCompte,
+  quandCompteExpire,
+} from './api/client';
+import { effacerJetonCompte, ecrireJetonCompte, lireJetonCompte } from './utils/stockage';
+
+// Compte citoyen facultatif, proposé sur téléphone uniquement (jamais sur la borne publique).
+// Sans compte, l'appli fonctionne comme avant : rien n'est conservé.
+type EtatCompte = {
+  compte: CompteCitoyen | null;
+  pret: boolean; // faux tant qu'on relit le compte gardé sur l'appareil
+  connecter: (email: string, motDePasse: string) => Promise<void>;
+  inscrire: (email: string, motDePasse: string) => Promise<void>;
+  deconnecter: () => Promise<void>;
+};
+
+const Contexte = createContext<EtatCompte | null>(null);
+
+// Un compte entreprise ou administrateur n'a rien à faire dans l'appli citoyen.
+export class CompteNonCitoyen extends Error {}
+
+export function CompteProvider({ children }: { children: ReactNode }) {
+  const [compte, setCompte] = useState<CompteCitoyen | null>(null);
+  const [pret, setPret] = useState(false);
+
+  const ouvrir = useCallback(async (token: string, utilisateur: CompteCitoyen) => {
+    if (utilisateur.role !== 'CITOYEN') throw new CompteNonCitoyen();
+    definirJetonCompte(token);
+    await ecrireJetonCompte(token);
+    setCompte(utilisateur);
+  }, []);
+
+  const deconnecter = useCallback(async () => {
+    definirJetonCompte(null);
+    await effacerJetonCompte();
+    setCompte(null);
+  }, []);
+
+  useEffect(() => {
+    quandCompteExpire(() => {
+      effacerJetonCompte();
+      setCompte(null);
+    });
+    (async () => {
+      const garde = await lireJetonCompte();
+      if (garde) {
+        try {
+          const utilisateur = await lireCompte(garde);
+          if (utilisateur.role === 'CITOYEN') {
+            definirJetonCompte(garde);
+            setCompte(utilisateur);
+          } else await effacerJetonCompte();
+        } catch (e) {
+          // Jeton expiré ou refusé : on l'oublie. Sans réseau, on le garde pour la prochaine fois.
+          if (e instanceof ErreurApi && e.statut !== 0) await effacerJetonCompte();
+        }
+      }
+      setPret(true);
+    })();
+  }, []);
+
+  const connecter = useCallback(
+    async (email: string, motDePasse: string) => {
+      const { token, utilisateur } = await connecterCitoyen(email, motDePasse);
+      await ouvrir(token, utilisateur);
+    },
+    [ouvrir],
+  );
+
+  const inscrire = useCallback(
+    async (email: string, motDePasse: string) => {
+      const { token, utilisateur } = await inscrireCitoyen(email, motDePasse);
+      await ouvrir(token, utilisateur);
+    },
+    [ouvrir],
+  );
+
+  const valeur = useMemo(() => ({ compte, pret, connecter, inscrire, deconnecter }), [compte, pret, connecter, inscrire, deconnecter]);
+  return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
+}
+
+export function useCompte() {
+  const c = useContext(Contexte);
+  if (!c) throw new Error('useCompte doit être utilisé dans <CompteProvider>');
+  return c;
+}

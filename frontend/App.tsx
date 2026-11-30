@@ -17,6 +17,8 @@ import EcranFiche from './src/screens/EcranFiche';
 import EcranSignalement from './src/screens/EcranSignalement';
 import EcranFin from './src/screens/EcranFin';
 import EcranSemaine from './src/screens/EcranSemaine';
+import EcranCompte from './src/screens/EcranCompte';
+import { CompteProvider } from './src/compte';
 import { INACTIVITE_FIN_MS } from './src/config';
 import EtatChargement from './src/components/EtatChargement';
 import KioskTopBar from './src/components/KioskTopBar';
@@ -38,6 +40,7 @@ type Etape =
   | 'fiche'
   | 'signalement'
   | 'semaine'
+  | 'compte'
   | 'fin';
 
 export default function App() {
@@ -130,6 +133,7 @@ export default function App() {
     fiche: origineFiche,
     signalement: 'fiche',
     semaine: 'accueil',
+    compte: 'accueil',
   };
   const precedent = PRECEDENT[etape];
 
@@ -151,6 +155,7 @@ export default function App() {
 
   return (
     <LangueContext.Provider value={langue}>
+      <CompteProvider>
       <SafeAreaProvider>
         <SafeAreaView
           style={{ flex: 1, backgroundColor: couleurs.fond }}
@@ -192,6 +197,7 @@ export default function App() {
                 onLangue={changerLangue}
                 onDecouvrir={ouvrirDecouverte}
                 onSemaine={() => setEtape('semaine')}
+                onCompte={() => setEtape('compte')}
                 onRaccourci={(categorie) => {
                   setReponses({ ...reponses, interets: [categorie] });
                   setEtape('duree');
@@ -298,10 +304,12 @@ export default function App() {
               />
             )}
 
+            {etape === 'compte' && <EcranCompte onTerminer={retourAccueil} />}
             {etape === 'fin' && <EcranFin onAccueil={retourAccueil} />}
           </Apparition>
         </SafeAreaView>
       </SafeAreaProvider>
+      </CompteProvider>
     </LangueContext.Provider>
   );
 }
