@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Building2, CircleUserRound, LayoutDashboard, LogOut, ShieldCheck, Tag, type LucideIcon } from 'lucide-react';
+import { Building2, CircleUserRound, Flag, LayoutDashboard, LogOut, ShieldCheck, Tag, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Logo } from './Logo';
 import { PiedDePage } from './PiedDePage';
@@ -16,6 +16,7 @@ const MENU: Entree[] = [
 const MENU_ADMIN: Entree[] = [
   { chemin: '/admin/entreprises', libelle: 'Entreprises', icone: Building2 },
   { chemin: '/admin/offres', libelle: 'Offres', icone: ShieldCheck },
+  { chemin: '/admin/signalements', libelle: 'Signalements', icone: Flag },
 ];
 
 // Initiales affichées dans la pastille de l'entreprise (« Musée Exemple » → « ME »).

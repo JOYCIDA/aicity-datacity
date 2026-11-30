@@ -107,6 +107,26 @@ export type Statistiques = {
 
 export type Page<T> = { elements: T[]; total: number; page: number; taille: number };
 
+// Signalement anonyme d'un habitant sur une offre (backend/src/services/signalement.service.ts).
+export type MotifSignalement =
+  | 'HORAIRES_ERRONES'
+  | 'PRIX_ERRONE'
+  | 'LIEU_INCORRECT'
+  | 'ANNULEE'
+  | 'OFFRE_EXPIREE'
+  | 'INFORMATION_ERRONEE'
+  | 'CONTENU_INAPPROPRIE'
+  | 'AUTRE';
+
+export type Signalement = {
+  id: string;
+  motif: MotifSignalement;
+  commentaire: string | null;
+  traite: boolean;
+  creeLe: string;
+  offre: { id: string; titre: string; statut: StatutOffre };
+};
+
 type ReponseAuth = { token: string; utilisateur: Utilisateur };
 
 export class ErreurApi extends Error {
@@ -274,6 +294,17 @@ export const admin = {
       method: 'PATCH',
       body: JSON.stringify({ misEnAvant, ...(misEnAvant && jusqu ? { jusqu } : {}) }),
     }).then((r) => r.offre),
+
+  // Signalements des habitants, les plus récents d'abord.
+  signalements: (q: { traite: boolean; page: number; taille: number }) =>
+    requete<Page<Signalement>>(`/admin/signalements?${new URLSearchParams({ traite: String(q.traite), page: String(q.page), taille: String(q.taille) })}`),
+
+  // Marque un signalement comme traité (ou le remet à traiter).
+  traiterSignalement: (id: string, traite: boolean) =>
+    requete<{ signalement: Signalement }>(`/admin/signalements/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ traite }),
+    }).then((r) => r.signalement),
 
   // Le justificatif est protégé par le jeton : on le télécharge, puis on l'ouvre depuis la mémoire du navigateur.
   justificatif: async (id: string): Promise<Blob> => {

@@ -1804,8 +1804,54 @@ fieldset.champ legend {
 .champ-date {
   max-width: 220px;
 }
+
+/* ——— Signalements des habitants ——— */
+.signalement {
+  padding: var(--e-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-s);
+}
+.signalement .moderation-actions {
+  margin-top: var(--e-s);
+}
+.signalement-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-s);
+}
+.statut-signalement {
+  background: var(--alerte-fond);
+  color: var(--alerte);
+}
+.statut-signalement-grave {
+  background: var(--erreur-fond);
+  color: var(--erreur);
+}
+.statut-signalement::before,
+.statut-signalement-grave::before {
+  display: none;
+}
+.signalement-commentaire {
+  display: flex;
+  gap: var(--e-s);
+  align-items: flex-start;
+  margin: var(--e-xs) 0 0;
+  padding: var(--e-m);
+  border-left: 3px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--fond);
+}
+.signalement-commentaire svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--texte-secondaire);
+}
 @media (max-width: 720px) {
-  .moderation {
+  .moderation,
+  .signalement {
     padding: var(--e-l);
   }
   .moderation-corps {
