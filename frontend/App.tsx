@@ -16,6 +16,7 @@ import EcranResultats, { Recherche } from './src/screens/EcranResultats';
 import EcranFiche from './src/screens/EcranFiche';
 import EcranSignalement from './src/screens/EcranSignalement';
 import EcranFin from './src/screens/EcranFin';
+import EcranSemaine from './src/screens/EcranSemaine';
 import { INACTIVITE_FIN_MS } from './src/config';
 import EtatChargement from './src/components/EtatChargement';
 import KioskTopBar from './src/components/KioskTopBar';
@@ -36,6 +37,7 @@ type Etape =
   | 'resultats'
   | 'fiche'
   | 'signalement'
+  | 'semaine'
   | 'fin';
 
 export default function App() {
@@ -49,7 +51,7 @@ export default function App() {
   const [reponses, setReponses] = useState<Reponses>({ interets: [] });
   const [activiteChoisie, setActiviteChoisie] = useState<Activite | null>(null);
   // Écran d'où la fiche a été ouverte : Retour y ramène.
-  const [origineFiche, setOrigineFiche] = useState<'resultats' | 'accueil'>('resultats');
+  const [origineFiche, setOrigineFiche] = useState<'resultats' | 'accueil' | 'semaine'>('resultats');
   const [recherche, setRecherche] = useState<Recherche | null>(null);
   const [langue, setLangue] = useState<Langue>('FR');
   // Questions brutes du backend (FR et EN) ; on n'affiche que la langue choisie.
@@ -127,6 +129,7 @@ export default function App() {
     resultats: 'budget',
     fiche: origineFiche,
     signalement: 'fiche',
+    semaine: 'accueil',
   };
   const precedent = PRECEDENT[etape];
 
@@ -188,6 +191,7 @@ export default function App() {
                 langue={langue}
                 onLangue={changerLangue}
                 onDecouvrir={ouvrirDecouverte}
+                onSemaine={() => setEtape('semaine')}
                 onRaccourci={(categorie) => {
                   setReponses({ ...reponses, interets: [categorie] });
                   setEtape('duree');
@@ -262,6 +266,17 @@ export default function App() {
                   setEtape('fiche');
                 }}
                 onTerminer={terminer}
+              />
+            )}
+
+            {etape === 'semaine' && (
+              <EcranSemaine
+                onOuvrir={(activite) => {
+                  setOrigineFiche('semaine');
+                  setActiviteChoisie(activite);
+                  signalerVue(activite.id); // compte une vue pour l'entreprise
+                  setEtape('fiche');
+                }}
               />
             )}
 
