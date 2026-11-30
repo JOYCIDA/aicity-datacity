@@ -119,7 +119,7 @@ export default function Inscription() {
           nom: v.nom.trim(),
           typeActivite: v.typeActivite.trim(),
           adresse: v.adresse.trim(),
-          ...(siret ? { siret } : {}),
+          siret,
         },
       });
       await ouvrirSession(token);
@@ -273,13 +273,14 @@ export default function Inscription() {
             erreur={erreurs.adresse}
           />
           <Champ
-            libelle="Numéro SIRET (facultatif)"
+            libelle="Numéro SIRET"
             name="siret"
+            required
             inputMode="numeric"
             autoComplete="off"
             maxLength={20}
             placeholder="Ex. : 552 100 554 00025"
-            aide={`${AIDE_SIRET} Il accélère la vérification de votre compte.`}
+            aide={AIDE_SIRET}
             value={v.siret}
             onChange={(e) => changer('siret', e.target.value)}
             onBlur={() => {

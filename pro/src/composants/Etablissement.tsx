@@ -77,13 +77,13 @@ export function Etablissement({ entreprise, onModifie }: { entreprise: Entrepris
       allerAuPremier(e);
       return;
     }
-    // On n'envoie que ce qui a changé. Un SIRET vidé n'est pas envoyé : le backend ne permet pas de le retirer.
+    // On n'envoie que ce qui a changé.
     const changements: Partial<Valeurs> = {};
     for (const cle of TEXTES) {
       if (v[cle].trim() !== entreprise[cle]) changements[cle] = v[cle].trim();
     }
     const siret = normaliserSiret(v.siret);
-    if (siret && siret !== entreprise.siret) changements.siret = siret;
+    if (siret !== entreprise.siret) changements.siret = siret;
     if (Object.keys(changements).length === 0) {
       fermer();
       return;
@@ -183,16 +183,13 @@ export function Etablissement({ entreprise, onModifie }: { entreprise: Entrepris
             erreur={erreurs.adresse}
           />
           <Champ
-            libelle="Numéro SIRET (facultatif)"
+            libelle="Numéro SIRET"
             name="siret"
+            required
             inputMode="numeric"
             autoComplete="off"
             maxLength={20}
-            aide={
-              entreprise.siret
-                ? `${AIDE_SIRET} Un nouveau numéro sera vérifié à nouveau.`
-                : `${AIDE_SIRET} Il accélère la vérification de votre compte.`
-            }
+            aide={entreprise.siret ? `${AIDE_SIRET} Un nouveau numéro sera vérifié à nouveau.` : AIDE_SIRET}
             value={v.siret}
             onChange={(e) => changer('siret', e.target.value)}
             erreur={erreurs.siret}
