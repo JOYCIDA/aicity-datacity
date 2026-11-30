@@ -1,8 +1,8 @@
 import { useRef, useState, type ComponentRef, type Ref } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, type TextInputProps } from 'react-native';
-import { AlertCircle, Eye, EyeOff, LogOut, ShieldCheck, UserRound } from 'lucide-react-native';
+import { View, Text, TextInput, Pressable, Platform, Share, StyleSheet, type TextInputProps } from 'react-native';
+import { AlertCircle, Download, Eye, EyeOff, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react-native';
 import { Bouton, Message, Page, useDesign } from '../design';
-import { ErreurApi } from '../api/client';
+import { ErreurApi, mesDonnees } from '../api/client';
 import { CompteNonCitoyen, useCompte } from '../compte';
 import { useTextes } from '../i18n';
 import { couleurs, espace, polices, rayons } from '../theme';
@@ -73,7 +73,7 @@ function Champ({
 export default function EcranCompte({ onTerminer }: Props) {
   const d = useDesign();
   const t = useTextes();
-  const { compte, connecter, inscrire, deconnecter } = useCompte();
+  const { compte, connecter, inscrire, deconnecter, supprimer } = useCompte();
   const [mode, setMode] = useState<Mode>('connexion');
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
@@ -82,6 +82,13 @@ export default function EcranCompte({ onTerminer }: Props) {
   const [probleme, setProbleme] = useState<string | null>(null);
   const [succes, setSucces] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
+  const [exportEnCours, setExportEnCours] = useState(false);
+  const [exportOk, setExportOk] = useState(false);
+  const [erreurExport, setErreurExport] = useState<string | null>(null);
+  const [suppression, setSuppression] = useState(false);
+  const [motDePasseSuppression, setMotDePasseSuppression] = useState('');
+  const [erreurSuppression, setErreurSuppression] = useState<string | undefined>();
+  const [suppressionEnCours, setSuppressionEnCours] = useState(false);
   const champMotDePasse = useRef<ChampTexte>(null);
   const champConfirmation = useRef<ChampTexte>(null);
 
@@ -126,7 +133,54 @@ export default function EcranCompte({ onTerminer }: Props) {
     }
   };
 
-  // Compte ouvert : rappel de l'adresse, continuer ou se déconnecter.
+  // Export RGPD : un fichier JSON dans le navigateur, le menu de partage sur téléphone.
+  const exporter = async () => {
+    setExportEnCours(true);
+    setExportOk(false);
+    setErreurExport(null);
+    try {
+      const texte = JSON.stringify(await mesDonnees(), null, 2);
+      if (Platform.OS === 'web') {
+        const url = URL.createObjectURL(new Blob([texte], { type: 'application/json' }));
+        const lien = document.createElement('a');
+        lien.href = url;
+        lien.download = 'aicity-mes-donnees.json';
+        lien.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        setExportOk(true);
+      } else {
+        await Share.share({ title: 'aicity-mes-donnees.json', message: texte });
+      }
+    } catch (err) {
+      setErreurExport(err instanceof ErreurApi ? err.message : t.erreurs.generique);
+    } finally {
+      setExportEnCours(false);
+    }
+  };
+
+  // Suppression définitive, confirmée par le mot de passe.
+  const supprimerLeCompte = async () => {
+    if (!motDePasseSuppression) {
+      setErreurSuppression(t.compte.erreurMotDePasseVide);
+      return;
+    }
+    setSuppressionEnCours(true);
+    try {
+      await supprimer(motDePasseSuppression);
+      setSuppression(false);
+      setMotDePasseSuppression('');
+      setEmail('');
+      setMode('connexion');
+      setSucces(t.compte.supprime);
+    } catch (err) {
+      if (err instanceof ErreurApi && err.statut === 403) setErreurSuppression(t.compte.erreurMotDePasseFaux);
+      else setErreurSuppression(err instanceof ErreurApi ? err.message : t.erreurs.generique);
+    } finally {
+      setSuppressionEnCours(false);
+    }
+  };
+
+  // Compte ouvert : adresse, continuer, se déconnecter, récupérer ses données, supprimer le compte.
   if (compte) {
     return (
       <Page>
@@ -148,12 +202,94 @@ export default function EcranCompte({ onTerminer }: Props) {
             icone={LogOut}
             onPress={async () => {
               await deconnecter();
-              setSucces(null);
+              setSucces(t.compte.deconnecte);
               setProbleme(null);
               setEmail('');
               setMode('connexion');
             }}
           />
+        </View>
+
+        <View style={[styles.section, { marginTop: d.px(espace.xxl), padding: d.px(espace.l), gap: d.px(espace.m) }]}>
+          <Text accessibilityRole="header" style={[d.typo('sousTitre'), styles.texte]}>
+            {t.compte.mesDonneesTitre}
+          </Text>
+          <Text style={[d.typo('corps'), styles.secondaire]}>{t.compte.mesDonneesTexte}</Text>
+          {exportOk && <Message type="succes" texte={t.compte.telechargeOk} />}
+          {erreurExport && <Message type="erreur" texte={erreurExport} />}
+          <Pressable
+            onPress={exporter}
+            disabled={exportEnCours}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: exportEnCours, busy: exportEnCours }}
+            style={({ pressed }) => [styles.secondaireBouton, { minHeight: d.px(48) }, pressed && styles.ongletAppuye]}
+          >
+            <Download size={d.px(18)} color={couleurs.texte} />
+            <Text style={[d.typo('corpsFort'), styles.texte]}>{exportEnCours ? t.compte.telechargement : t.compte.telecharger}</Text>
+          </Pressable>
+        </View>
+
+        <View
+          style={[styles.section, styles.sectionDanger, { marginTop: d.px(espace.l), padding: d.px(espace.l), gap: d.px(espace.m) }]}
+        >
+          <Text accessibilityRole="header" style={[d.typo('sousTitre'), styles.texte]}>
+            {t.compte.supprimerTitre}
+          </Text>
+          <Text style={[d.typo('corps'), styles.secondaire]}>{t.compte.supprimerTexte}</Text>
+          {!suppression ? (
+            <Pressable
+              onPress={() => {
+                setSuppression(true);
+                setMotDePasseSuppression('');
+                setErreurSuppression(undefined);
+              }}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.dangerBouton, { minHeight: d.px(48) }, pressed && styles.dangerAppuye]}
+            >
+              <Trash2 size={d.px(18)} color={couleurs.erreur} />
+              <Text style={[d.typo('corpsFort'), styles.dangerTexte]}>{t.compte.supprimer}</Text>
+            </Pressable>
+          ) : (
+            <View style={{ gap: d.px(espace.m) }}>
+              <Champ
+                libelle={t.compte.supprimerMotDePasse}
+                motDePasse
+                value={motDePasseSuppression}
+                onChangeText={(v) => {
+                  setMotDePasseSuppression(v);
+                  setErreurSuppression(undefined);
+                }}
+                erreur={erreurSuppression}
+                autoComplete="current-password"
+                textContentType="password"
+                returnKeyType="done"
+                onSubmitEditing={supprimerLeCompte}
+                autoFocus
+              />
+              <Pressable
+                onPress={supprimerLeCompte}
+                disabled={suppressionEnCours}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: suppressionEnCours, busy: suppressionEnCours }}
+                style={({ pressed }) => [
+                  styles.dangerPlein,
+                  { minHeight: d.px(48) },
+                  (pressed || suppressionEnCours) && styles.envoyerAppuye,
+                ]}
+              >
+                <Text style={[d.typo('corpsFort'), styles.dangerPleinTexte]}>
+                  {suppressionEnCours ? t.compte.enCours : t.compte.supprimerConfirmer}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setSuppression(false)}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.secondaireBouton, { minHeight: d.px(48) }, pressed && styles.ongletAppuye]}
+              >
+                <Text style={[d.typo('corpsFort'), styles.texte]}>{t.compte.annuler}</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </Page>
     );
@@ -303,4 +439,33 @@ const styles = StyleSheet.create({
   envoyer: { borderRadius: rayons.s, backgroundColor: couleurs.primaire, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   envoyerAppuye: { opacity: 0.85 },
   envoyerTexte: { color: couleurs.surPrimaire },
+  section: { borderRadius: rayons.s, borderWidth: 1, borderColor: couleurs.trait, backgroundColor: '#FFFFFF' },
+  sectionDanger: { borderColor: '#F1C9C5' },
+  secondaireBouton: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rayons.s,
+    borderWidth: 1,
+    borderColor: couleurs.champ,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+  },
+  // Suppression : texte rouge sur blanc, puis bouton plein rouge seulement pour la confirmation finale.
+  dangerBouton: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rayons.s,
+    borderWidth: 1,
+    borderColor: couleurs.erreur,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+  },
+  dangerAppuye: { backgroundColor: '#FEF3F2' },
+  dangerTexte: { color: couleurs.erreur },
+  dangerPlein: { borderRadius: rayons.s, backgroundColor: couleurs.erreur, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  dangerPleinTexte: { color: '#FFFFFF' },
 });
