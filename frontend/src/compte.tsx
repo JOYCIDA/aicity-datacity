@@ -7,6 +7,7 @@ import {
   inscrireCitoyen,
   lireCompte,
   quandCompteExpire,
+  supprimerCompte,
 } from './api/client';
 import { effacerJetonCompte, ecrireJetonCompte, lireJetonCompte } from './utils/stockage';
 
@@ -18,6 +19,7 @@ type EtatCompte = {
   connecter: (email: string, motDePasse: string) => Promise<void>;
   inscrire: (email: string, motDePasse: string) => Promise<void>;
   deconnecter: () => Promise<void>;
+  supprimer: (motDePasse: string) => Promise<void>;
 };
 
 const Contexte = createContext<EtatCompte | null>(null);
@@ -81,7 +83,19 @@ export function CompteProvider({ children }: { children: ReactNode }) {
     [ouvrir],
   );
 
-  const valeur = useMemo(() => ({ compte, pret, connecter, inscrire, deconnecter }), [compte, pret, connecter, inscrire, deconnecter]);
+  // Suppression définitive, puis on ferme le compte sur l'appareil.
+  const supprimer = useCallback(
+    async (motDePasse: string) => {
+      await supprimerCompte(motDePasse);
+      await deconnecter();
+    },
+    [deconnecter],
+  );
+
+  const valeur = useMemo(
+    () => ({ compte, pret, connecter, inscrire, deconnecter, supprimer }),
+    [compte, pret, connecter, inscrire, deconnecter, supprimer],
+  );
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
 

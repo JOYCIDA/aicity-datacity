@@ -256,6 +256,16 @@ export function connecterCitoyen(email: string, motDePasse: string): Promise<{ t
   return requete('/auth/connexion', { method: 'POST', body: JSON.stringify({ email, motDePasse }) });
 }
 
+// Export RGPD de tout ce que contient le compte (favoris, préférences, recherches).
+export function mesDonnees(): Promise<unknown> {
+  return requete('/citoyen/mes-donnees');
+}
+
+// Droit à l'effacement : le mot de passe confirme la demande (403 s'il est faux).
+export async function supprimerCompte(motDePasse: string): Promise<void> {
+  await requete('/citoyen/compte', { method: 'DELETE', body: JSON.stringify({ motDePasse }) });
+}
+
 // Compte du jeton donné (vérifié à l'ouverture de l'appli).
 export async function lireCompte(valeur: string): Promise<CompteCitoyen> {
   const r = await requete<{ utilisateur: CompteCitoyen }>('/auth/moi', { headers: { Authorization: `Bearer ${valeur}` } });
