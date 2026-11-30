@@ -22,10 +22,10 @@ export function siretValide(siret: string): boolean {
   return somme % 10 === 0;
 }
 
-// Message d'erreur, ou undefined si le numéro est bon. Le champ est facultatif : vide = pas d'erreur.
+// Message d'erreur, ou undefined si le numéro est bon. Le SIRET est obligatoire.
 export function erreurSiret(saisie: string): string | undefined {
   const siret = normaliserSiret(saisie);
-  if (!siret) return undefined;
+  if (!siret) return 'Renseignez le numéro SIRET de votre établissement.';
   if (!/^\d+$/.test(siret)) return 'Le SIRET ne contient que des chiffres.';
   if (siret.length !== 14) return `Le SIRET contient 14 chiffres (${siret.length} saisis).`;
   if (!siretValide(siret)) return 'Ce numéro SIRET n’existe pas. Vérifiez-le sur votre Kbis ou votre avis SIRENE.';
