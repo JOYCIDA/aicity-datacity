@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { ArrowUpRight, CalendarPlus, Navigation, Share2 } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { ArrowUpRight, CalendarPlus, Navigation, Share2, Heart } from 'lucide-react-native';
 import {
   View,
   Text,
@@ -18,6 +18,7 @@ import { ICONES_CATEGORIE } from '../components/Icones';
 import MentionFrancais from '../components/MentionFrancais';
 import MentionSponsorise from '../components/MentionSponsorise';
 import { useTextes } from '../i18n';
+import { useCompte } from '../compte';
 import { SIGNALEMENT_ACTIF } from '../config';
 import { useDesign } from '../design';
 import BoutonTerminer from '../components/BoutonTerminer';
@@ -52,6 +53,19 @@ function Ligne({ libelle, valeur }: { libelle: string; valeur: string }) {
 export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) {
   const t = useTextes();
   const d = useDesign();
+  // Favoris : seulement avec un compte ouvert (compte facultatif, sur téléphone).
+  const { compte, estFavori, basculerFavori } = useCompte();
+  const favori = estFavori(activite.id);
+  const [messageFavori, setMessageFavori] = useState<string | null>(null);
+  const basculer = async () => {
+    setMessageFavori(null);
+    try {
+      await basculerFavori(activite.id);
+      setMessageFavori(favori ? t.favoris.retire : t.favoris.ajoute);
+    } catch {
+      setMessageFavori(t.favoris.erreur);
+    }
+  };
   const large = d.mode === 'bureau';
   const IconeCategorie = ICONES_CATEGORIE[activite.categorie];
   const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${activite.lat},${activite.lng}&travelmode=walking`;
@@ -149,6 +163,23 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
           <CalendarPlus size={d.px(18)} color={couleurs.texte} />
           <Text style={[d.typo('corpsFort'), styles.texte]}>{t.fiche.agenda}</Text>
         </Pressable>
+      )}
+      {compte && (
+        <Pressable
+          onPress={basculer}
+          accessibilityRole="button"
+          accessibilityState={{ selected: favori }}
+          accessibilityLabel={favori ? t.favoris.retirer : t.favoris.ajouter}
+          style={({ pressed }) => [styles.secondaireBouton, { minHeight: d.px(48), gap: d.px(espace.s) }, pressed && styles.appuye]}
+        >
+          <Heart size={d.px(18)} color={favori ? couleurs.erreur : couleurs.texte} fill={favori ? couleurs.erreur : 'none'} />
+          <Text style={[d.typo('corpsFort'), styles.texte]}>{favori ? t.favoris.retirer : t.favoris.ajouter}</Text>
+        </Pressable>
+      )}
+      {messageFavori && (
+        <Text accessibilityLiveRegion="polite" style={[d.typo('legende'), styles.secondaire, { textAlign: 'center' }]}>
+          {messageFavori}
+        </Text>
       )}
       {PARTAGE_DISPONIBLE && (
         <Pressable

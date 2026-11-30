@@ -256,6 +256,23 @@ export function connecterCitoyen(email: string, motDePasse: string): Promise<{ t
   return requete('/auth/connexion', { method: 'POST', body: JSON.stringify({ email, motDePasse }) });
 }
 
+// Favoris du compte, du plus récent au plus ancien. disponible : l'offre est encore proposée au public.
+export type FavoriApi = { ajouteLe: string; disponible: boolean; offre: OffreApi };
+
+export async function chargerFavoris(): Promise<FavoriApi[]> {
+  const r = await requete<{ favoris: FavoriApi[] }>(`/citoyen/favoris?langue=${langue}`);
+  return r.favoris;
+}
+
+export async function ajouterFavori(offreId: string): Promise<FavoriApi> {
+  const r = await requete<{ favori: FavoriApi }>('/citoyen/favoris', { method: 'POST', body: JSON.stringify({ offreId }) });
+  return r.favori;
+}
+
+export async function retirerFavori(offreId: string): Promise<void> {
+  await requete(`/citoyen/favoris/${encodeURIComponent(offreId)}`, { method: 'DELETE' });
+}
+
 // Export RGPD de tout ce que contient le compte (favoris, préférences, recherches).
 export function mesDonnees(): Promise<unknown> {
   return requete('/citoyen/mes-donnees');

@@ -54,7 +54,7 @@ export default function App() {
   const [reponses, setReponses] = useState<Reponses>({ interets: [] });
   const [activiteChoisie, setActiviteChoisie] = useState<Activite | null>(null);
   // Écran d'où la fiche a été ouverte : Retour y ramène.
-  const [origineFiche, setOrigineFiche] = useState<'resultats' | 'accueil' | 'semaine'>('resultats');
+  const [origineFiche, setOrigineFiche] = useState<'resultats' | 'accueil' | 'semaine' | 'compte'>('resultats');
   const [recherche, setRecherche] = useState<Recherche | null>(null);
   const [langue, setLangue] = useState<Langue>('FR');
   // Questions brutes du backend (FR et EN) ; on n'affiche que la langue choisie.
@@ -144,6 +144,15 @@ export default function App() {
     setOrigineFiche('accueil');
     setEtape('fiche');
     signalerVue(offre.id); // compte une vue pour l'entreprise
+  };
+
+  // Favori ouvert depuis « Mon compte » : même calcul du trajet, Retour ramène au compte.
+  const ouvrirFavori = async (offre: OffreApi) => {
+    const { position } = await obtenirPosition();
+    setActiviteChoisie(versActiviteOffre(offre, position, t.favoris.explication, langue));
+    setOrigineFiche('compte');
+    setEtape('fiche');
+    signalerVue(offre.id);
   };
 
   const basculerInteret = (valeur: string) => {
@@ -304,7 +313,7 @@ export default function App() {
               />
             )}
 
-            {etape === 'compte' && <EcranCompte onTerminer={retourAccueil} />}
+            {etape === 'compte' && <EcranCompte onTerminer={retourAccueil} onOuvrir={ouvrirFavori} />}
             {etape === 'fin' && <EcranFin onAccueil={retourAccueil} />}
           </Apparition>
         </SafeAreaView>
