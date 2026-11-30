@@ -892,6 +892,24 @@ a {
   overflow-wrap: anywhere;
 }
 
+/* SIRET : numéro, puis résultat du contrôle dans l'annuaire (icône + texte, jamais la couleur seule) */
+.siret {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-xs, 4px);
+}
+.siret-verifie {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--e-xs, 4px);
+  color: var(--succes);
+  font-weight: 400;
+}
+.siret-verifie svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
 /* Dépôt de fichier */
 .depot {
   display: flex;

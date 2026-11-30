@@ -7,6 +7,7 @@ import { Alerte } from '../composants/Alerte';
 import { Champ } from '../composants/Champ';
 import { TYPES_ACTIVITE } from '../composants/Etablissement';
 import { MiseEnPageAuth } from '../composants/MiseEnPageAuth';
+import { AIDE_SIRET, erreurSiret, normaliserSiret, SIRET_DEJA_PRIS } from '../siret';
 
 type Valeurs = {
   email: string;
@@ -15,6 +16,7 @@ type Valeurs = {
   nom: string;
   typeActivite: string;
   adresse: string;
+  siret: string;
   accord: boolean;
 };
 type Erreurs = Partial<Record<keyof Valeurs, string>>;
@@ -34,6 +36,8 @@ function verifier(v: Valeurs): Erreurs {
   if (type < 2 || type > 120) e.typeActivite = 'Choisissez ou saisissez votre type d’activité (2 à 120 caractères).';
   const adresse = v.adresse.trim().length;
   if (adresse < 5 || adresse > 250) e.adresse = 'Entre 5 et 250 caractères.';
+  const siret = erreurSiret(v.siret);
+  if (siret) e.siret = siret;
   if (!v.accord) e.accord = 'Cochez cette case pour continuer.';
   return e;
 }
@@ -56,9 +60,10 @@ const CHAMPS_SERVEUR: Record<string, keyof Valeurs> = {
   'entreprise.nom': 'nom',
   'entreprise.typeActivite': 'typeActivite',
   'entreprise.adresse': 'adresse',
+  'entreprise.siret': 'siret',
 };
 
-const ORDRE: (keyof Valeurs)[] = ['email', 'motDePasse', 'confirmation', 'nom', 'typeActivite', 'adresse', 'accord'];
+const ORDRE: (keyof Valeurs)[] = ['email', 'motDePasse', 'confirmation', 'nom', 'typeActivite', 'adresse', 'siret', 'accord'];
 
 export default function Inscription() {
   const { utilisateur, ouvrirSession } = useAuth();
@@ -71,6 +76,7 @@ export default function Inscription() {
     nom: '',
     typeActivite: '',
     adresse: '',
+    siret: '',
     accord: false,
   });
   const [erreurs, setErreurs] = useState<Erreurs>({});
@@ -104,17 +110,26 @@ export default function Inscription() {
       return;
     }
     setEnCours(true);
+    const siret = normaliserSiret(v.siret);
     try {
       const { token } = await api.inscription({
         email: v.email.trim(),
         motDePasse: v.motDePasse,
-        entreprise: { nom: v.nom.trim(), typeActivite: v.typeActivite.trim(), adresse: v.adresse.trim() },
+        entreprise: {
+          nom: v.nom.trim(),
+          typeActivite: v.typeActivite.trim(),
+          adresse: v.adresse.trim(),
+          ...(siret ? { siret } : {}),
+        },
       });
       await ouvrirSession(token);
       navigate('/', { replace: true });
     } catch (err) {
       if (err instanceof ErreurApi && err.statut === 409) {
-        const e2 = { email: 'Cette adresse e-mail est déjà utilisée. Connectez-vous ou utilisez une autre adresse.' };
+        // Le backend renvoie 409 pour un e-mail ou un SIRET déjà utilisé : son message dit lequel.
+        const e2: Erreurs = /siret/i.test(err.message)
+          ? { siret: SIRET_DEJA_PRIS }
+          : { email: 'Cette adresse e-mail est déjà utilisée. Connectez-vous ou utilisez une autre adresse.' };
         setErreurs(e2);
         allerAuPremier(e2);
       } else if (err instanceof ErreurApi && Object.keys(err.champs).length > 0) {
@@ -256,6 +271,22 @@ export default function Inscription() {
             value={v.adresse}
             onChange={(e) => changer('adresse', e.target.value)}
             erreur={erreurs.adresse}
+          />
+          <Champ
+            libelle="Numéro SIRET (facultatif)"
+            name="siret"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={20}
+            placeholder="Ex. : 552 100 554 00025"
+            aide={`${AIDE_SIRET} Il accélère la vérification de votre compte.`}
+            value={v.siret}
+            onChange={(e) => changer('siret', e.target.value)}
+            onBlur={() => {
+              const message = erreurSiret(v.siret);
+              if (message) setErreurs((ancien) => ({ ...ancien, siret: message }));
+            }}
+            erreur={erreurs.siret}
           />
         </fieldset>
 

@@ -26,6 +26,11 @@ export type Entreprise = {
   motifRefus: string | null;
   creeLe: string;
   justificatifFourni: boolean;
+  // SIRET facultatif. La vérification dans l'annuaire public est indicative : l'administration
+  // compare le nom officiel avant de valider le compte.
+  siret: string | null;
+  siretVerifie: boolean;
+  siretNomOfficiel: string | null;
 };
 
 export type StatutOffre = 'EN_ATTENTE' | 'VALIDE' | 'REFUSE' | 'EN_PAUSE' | 'EXPIREE';
@@ -173,7 +178,7 @@ export const api = {
   inscription: (donnees: {
     email: string;
     motDePasse: string;
-    entreprise: { nom: string; typeActivite: string; adresse: string };
+    entreprise: { nom: string; typeActivite: string; adresse: string; siret?: string };
   }) =>
     requete<ReponseAuth>('/auth/inscription', {
       method: 'POST',
@@ -184,8 +189,8 @@ export const api = {
 
   profil: () => requete<{ entreprise: Entreprise }>('/entreprise/profil').then((r) => r.entreprise),
 
-  // Seuls les champs changés sont envoyés (au moins un).
-  modifierProfil: (changements: Partial<Pick<Entreprise, 'nom' | 'typeActivite' | 'adresse'>>) =>
+  // Seuls les champs changés sont envoyés (au moins un). Renvoyer le SIRET relance sa vérification.
+  modifierProfil: (changements: Partial<{ nom: string; typeActivite: string; adresse: string; siret: string }>) =>
     requete<{ entreprise: Entreprise }>('/entreprise/profil', { method: 'PATCH', body: JSON.stringify(changements) }).then(
       (r) => r.entreprise,
     ),
