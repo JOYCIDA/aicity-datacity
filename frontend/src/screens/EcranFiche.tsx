@@ -16,6 +16,7 @@ import { couleurs, espace, LARGEUR_LECTURE, polices, rayons } from '../theme';
 import { formaterPrix, formaterDistance, SEP } from '../utils/format';
 import { ICONES_CATEGORIE } from '../components/Icones';
 import MentionFrancais from '../components/MentionFrancais';
+import MentionSponsorise from '../components/MentionSponsorise';
 import { useTextes } from '../i18n';
 import { SIGNALEMENT_ACTIF } from '../config';
 import { useDesign } from '../design';
@@ -191,6 +192,7 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
             <View style={[styles.categorie, { gap: d.px(espace.s), marginBottom: d.px(espace.s) }]}>
               <Text style={[d.typo('legende'), styles.categorieTexte]}>{activite.categorieLibelle}</Text>
               {activite.non_traduit && <MentionFrancais />}
+              {activite.sponsorise && <MentionSponsorise />}
             </View>
             <Text accessibilityRole="header" style={[d.typo('affiche'), styles.texte, lecture]}>
               {activite.titre}
