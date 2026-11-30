@@ -3,8 +3,8 @@ import { Gift, Layers, MapPin, Tag, type LucideIcon } from 'lucide-react-native'
 import { View, Text, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import EtatChargement from './EtatChargement';
 import { ICONES_CATEGORIE } from './Icones';
-import { chargerOffresAutour, ErreurApi, OffreApi } from '../api/client';
-import { distanceM, Position } from '../utils/position';
+import { chargerSynthese, ErreurApi, SyntheseApi } from '../api/client';
+import { Position } from '../utils/position';
 import { formaterDistance, formaterPrix } from '../utils/format';
 import { couleurs, polices, tailles, typo } from '../theme';
 import { useLangue, useTextes } from '../i18n';
@@ -31,13 +31,13 @@ export default function VueCategories({ position, rayonM }: Props) {
   const t = useTextes();
   const langue = useLangue();
   const large = useWindowDimensions().width >= 900;
-  const [offres, setOffres] = useState<OffreApi[] | null>(null);
+  const [synthese, setSynthese] = useState<SyntheseApi | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
   const charger = useCallback(async () => {
     setErreur(null);
     try {
-      setOffres(await chargerOffresAutour(position.latitude, position.longitude, rayonM));
+      setSynthese(await chargerSynthese(position.latitude, position.longitude, rayonM));
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : t.erreurs.generique);
     }
@@ -47,25 +47,19 @@ export default function VueCategories({ position, rayonM }: Props) {
     charger();
   }, [charger]);
 
-  if (!offres) return <EtatChargement message={t.categories.chargement} erreur={erreur} onReessayer={charger} />;
+  if (!synthese) return <EtatChargement message={t.categories.chargement} erreur={erreur} onReessayer={charger} />;
 
-  const parCode = new Map<string, OffreApi[]>();
-  for (const o of offres) parCode.set(o.categorie.code, [...(parCode.get(o.categorie.code) ?? []), o]);
-  const lignes: Ligne[] = [...parCode.entries()]
-    .map(([code, liste]) => {
-      const prix = liste.map((o) => (o.gratuit ? 0 : o.prix)).filter((p): p is number => p !== null);
-      return {
-        code,
-        libelle: langue === 'FR' ? liste[0].categorie.libelleFr : liste[0].categorie.libelleEn,
-        nombre: liste.length,
-        prixMoyen: prix.length ? Math.round((prix.reduce((s, p) => s + p, 0) / prix.length) * 10) / 10 : null,
-      };
-    })
-    .sort((a, b) => b.nombre - a.nombre);
+  // Le backend calcule la moyenne des seules offres payantes : une catégorie toute gratuite affiche « Gratuit ».
+  const lignes: Ligne[] = synthese.categories.map((c) => ({
+    code: c.code,
+    libelle: langue === 'FR' ? c.libelleFr : c.libelleEn,
+    nombre: c.nombre,
+    prixMoyen: c.prixMoyen !== null ? Math.round(c.prixMoyen * 10) / 10 : c.gratuites === c.nombre ? 0 : null,
+  }));
   const max = Math.max(1, ...lignes.map((l) => l.nombre));
   const libellePrix = (prix: number) => (prix === 0 ? t.gratuit : t.categories.prixMoyen(formaterPrix(prix, t)));
-  const gratuites = offres.filter((o) => o.gratuit).length;
-  const proches = offres.filter((o) => distanceM(position, o) <= 500).length;
+  const gratuites = synthese.categories.reduce((s, c) => s + c.gratuites, 0);
+  const proches = synthese.categories.reduce((s, c) => s + c.proches, 0);
 
   return (
     <ScrollView style={styles.panneau} contentContainerStyle={styles.contenu}>
@@ -113,7 +107,7 @@ export default function VueCategories({ position, rayonM }: Props) {
         </View>
 
         <View style={[styles.chiffres, large && styles.chiffresLarge]}>
-          <Chiffre icone={Layers} valeur={offres.length} libelle={t.categories.total} />
+          <Chiffre icone={Layers} valeur={synthese.total} libelle={t.categories.total} />
           <Chiffre icone={Gift} valeur={gratuites} libelle={t.categories.gratuites} />
           <Chiffre icone={MapPin} valeur={proches} libelle={t.categories.proches} />
         </View>
