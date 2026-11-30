@@ -1685,3 +1685,134 @@ fieldset.champ legend {
   text-align: left;
   line-height: 1.35;
 }
+
+/* Modération des offres : une carte par offre, actions directement dessous */
+.moderation-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-l);
+}
+.moderation {
+  padding: var(--e-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-l);
+}
+.moderation-corps {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--e-xl);
+  align-items: start;
+}
+.moderation-photo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-xs);
+}
+.moderation-photo img,
+.moderation-photo-vide {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--rayon);
+  background: var(--fond);
+}
+.moderation-photo-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-xs);
+  color: var(--texte-secondaire);
+  border: 1px dashed var(--trait);
+}
+.moderation-texte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-s);
+  min-width: 0;
+}
+.moderation-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-s) var(--e-m);
+}
+.moderation-infos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-xs);
+}
+.moderation-infos li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-s);
+}
+.moderation-infos svg {
+  flex-shrink: 0;
+  margin-top: 0.2em;
+  color: var(--texte-secondaire);
+}
+/* Description longue coupée à 4 lignes, dépliable */
+.moderation-coupe {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lien-bouton {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lien);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.moderation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-m);
+  padding-top: var(--e-l);
+  border-top: 1px solid var(--trait);
+}
+.moderation-formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-l);
+  padding-top: var(--e-l);
+  border-top: 1px solid var(--trait);
+}
+.moderation-formulaire .moderation-actions {
+  padding-top: 0;
+  border-top: 0;
+}
+.statut-sponsorise {
+  background: var(--alerte-fond);
+  color: var(--alerte);
+}
+.statut-sponsorise::before {
+  display: none;
+}
+.champ-date {
+  max-width: 220px;
+}
+@media (max-width: 720px) {
+  .moderation {
+    padding: var(--e-l);
+  }
+  .moderation-corps {
+    grid-template-columns: 1fr;
+    gap: var(--e-l);
+  }
+  .moderation-actions .bouton {
+    flex: 1 1 100%;
+  }
+}

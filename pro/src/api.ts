@@ -58,6 +58,10 @@ export type Offre = {
   photoAlt: string | null;
   // La modération a refusé la photo : il faut la remplacer ou la retirer avant de renvoyer l'offre.
   photoRefusee: boolean;
+  // Mise en avant (« Sponsorisé ») décidée par l'administration, éventuellement jusqu'à une date.
+  misEnAvant?: boolean;
+  misEnAvantJusqu?: string | null;
+  entreprise?: { id: string; nom: string } | null; // vue administration
   titreEn: string | null;
   descriptionEn: string | null;
   lieuEn: string | null;
@@ -252,6 +256,24 @@ export const admin = {
       method: 'PATCH',
       body: JSON.stringify(motif ? { decision, motif } : { decision }),
     }).then((r) => r.entreprise),
+
+  // File de modération : offres des entreprises, les plus anciennes modifications d'abord.
+  offres: (q: { statut: StatutOffre; page: number; taille: number }) =>
+    requete<Page<Offre>>(`/admin/offres?${new URLSearchParams({ statut: q.statut, page: String(q.page), taille: String(q.taille) })}`),
+
+  // Refus : motif obligatoire ; photo = true si c'est la photo qui est en cause (à remplacer).
+  deciderOffre: (id: string, decision: 'VALIDE' | 'REFUSE', motif?: string, photo?: boolean) =>
+    requete<{ offre: Offre }>(`/admin/offres/${id}/decision`, {
+      method: 'PATCH',
+      body: JSON.stringify({ decision, ...(motif ? { motif } : {}), ...(photo ? { photo: true } : {}) }),
+    }).then((r) => r.offre),
+
+  // Mise en avant (« Sponsorisé »), éventuellement jusqu'à une date ; false la retire.
+  mettreEnAvant: (id: string, misEnAvant: boolean, jusqu?: string | null) =>
+    requete<{ offre: Offre }>(`/admin/offres/${id}/mise-en-avant`, {
+      method: 'PATCH',
+      body: JSON.stringify({ misEnAvant, ...(misEnAvant && jusqu ? { jusqu } : {}) }),
+    }).then((r) => r.offre),
 
   // Le justificatif est protégé par le jeton : on le télécharge, puis on l'ouvre depuis la mémoire du navigateur.
   justificatif: async (id: string): Promise<Blob> => {

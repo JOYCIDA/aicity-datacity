@@ -22,6 +22,7 @@ import TableauDeBord from './pages/TableauDeBord';
 import ViePrivee from './pages/ViePrivee';
 import AdminEntreprise from './pages/admin/Entreprise';
 import AdminEntreprises from './pages/admin/Entreprises';
+import AdminOffres from './pages/admin/Offres';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -59,6 +60,7 @@ createRoot(document.getElementById('root')!).render(
             <Route index element={<Navigate to="entreprises" replace />} />
             <Route path="entreprises" element={<AdminEntreprises />} />
             <Route path="entreprises/:id" element={<AdminEntreprise />} />
+            <Route path="offres" element={<AdminOffres />} />
           </Route>
           <Route path="*" element={<Introuvable />} />
         </Routes>
