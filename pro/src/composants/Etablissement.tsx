@@ -1,15 +1,17 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { Pencil } from 'lucide-react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { BadgeCheck, Pencil } from 'lucide-react';
 import { api, ErreurApi, type Entreprise } from '../api';
 import { formaterDateHeure } from '../format';
 import { Alerte } from './Alerte';
 import { Champ } from './Champ';
+import { AIDE_SIRET, erreurSiret, formaterSiret, normaliserSiret, SIRET_DEJA_PRIS } from '../siret';
 
 export const TYPES_ACTIVITE = ['Musée', 'Restaurant', 'Café', 'Salle de sport', 'Commerce', 'Association', 'Théâtre', 'Cinéma', 'Parc / Jardin'];
 
-type Valeurs = { nom: string; typeActivite: string; adresse: string };
+type Valeurs = { nom: string; typeActivite: string; adresse: string; siret: string };
 type Erreurs = Partial<Record<keyof Valeurs, string>>;
-const ORDRE: (keyof Valeurs)[] = ['nom', 'typeActivite', 'adresse'];
+const TEXTES = ['nom', 'typeActivite', 'adresse'] as const;
+const ORDRE: (keyof Valeurs)[] = [...TEXTES, 'siret'];
 
 // Mêmes règles que le backend (backend/src/schemas/entreprise.schema.ts).
 function verifier(v: Valeurs): Erreurs {
@@ -20,23 +22,30 @@ function verifier(v: Valeurs): Erreurs {
   if (type < 2 || type > 120) e.typeActivite = 'Choisissez ou saisissez votre type d’activité (2 à 120 caractères).';
   const adresse = v.adresse.trim().length;
   if (adresse < 5 || adresse > 250) e.adresse = 'Entre 5 et 250 caractères.';
+  const siret = erreurSiret(v.siret);
+  if (siret) e.siret = siret;
   return e;
 }
 
-// « Votre établissement » : lecture, puis modification sur place du nom, de l'activité et de l'adresse.
+// « Votre établissement » : lecture, puis modification sur place du nom, de l'activité, de l'adresse et du SIRET.
 // L'e-mail du compte n'est pas modifiable ici (pas de route côté serveur).
 export function Etablissement({ entreprise, onModifie }: { entreprise: Entreprise; onModifie: (e: Entreprise) => void }) {
   const formulaire = useRef<HTMLFormElement>(null);
   const boutonModifier = useRef<HTMLButtonElement>(null);
   const [edition, setEdition] = useState(false);
-  const [v, setV] = useState<Valeurs>({ nom: '', typeActivite: '', adresse: '' });
+  const [v, setV] = useState<Valeurs>({ nom: '', typeActivite: '', adresse: '', siret: '' });
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [probleme, setProbleme] = useState<string | null>(null);
   const [succes, setSucces] = useState(false);
   const [enCours, setEnCours] = useState(false);
 
   const ouvrir = () => {
-    setV({ nom: entreprise.nom, typeActivite: entreprise.typeActivite, adresse: entreprise.adresse });
+    setV({
+      nom: entreprise.nom,
+      typeActivite: entreprise.typeActivite,
+      adresse: entreprise.adresse,
+      siret: entreprise.siret ? formaterSiret(entreprise.siret).replace(/ /g, ' ') : '',
+    });
     setErreurs({});
     setProbleme(null);
     setSucces(false);
@@ -68,11 +77,13 @@ export function Etablissement({ entreprise, onModifie }: { entreprise: Entrepris
       allerAuPremier(e);
       return;
     }
-    // On n'envoie que ce qui a changé.
+    // On n'envoie que ce qui a changé. Un SIRET vidé n'est pas envoyé : le backend ne permet pas de le retirer.
     const changements: Partial<Valeurs> = {};
-    for (const cle of ORDRE) {
+    for (const cle of TEXTES) {
       if (v[cle].trim() !== entreprise[cle]) changements[cle] = v[cle].trim();
     }
+    const siret = normaliserSiret(v.siret);
+    if (siret && siret !== entreprise.siret) changements.siret = siret;
     if (Object.keys(changements).length === 0) {
       fermer();
       return;
@@ -84,7 +95,10 @@ export function Etablissement({ entreprise, onModifie }: { entreprise: Entrepris
       setSucces(true);
       fermer();
     } catch (err) {
-      if (err instanceof ErreurApi && Object.keys(err.champs).length > 0) {
+      if (err instanceof ErreurApi && err.statut === 409) {
+        setErreurs({ siret: SIRET_DEJA_PRIS });
+        allerAuPremier({ siret: SIRET_DEJA_PRIS });
+      } else if (err instanceof ErreurApi && Object.keys(err.champs).length > 0) {
         const e2: Erreurs = {};
         for (const [cle, message] of Object.entries(err.champs)) {
           if (ORDRE.includes(cle as keyof Valeurs)) e2[cle as keyof Valeurs] = message;
@@ -99,10 +113,11 @@ export function Etablissement({ entreprise, onModifie }: { entreprise: Entrepris
     }
   };
 
-  const infos: [string, string][] = [
+  const infos: [string, ReactNode][] = [
     ['Nom', entreprise.nom],
     ['Type d’activité', entreprise.typeActivite],
     ['Adresse', entreprise.adresse],
+    ['SIRET', <Siret key="siret" entreprise={entreprise} />],
     ['E-mail', entreprise.email],
     ['Compte créé le', formaterDateHeure(entreprise.creeLe)],
     ['Justificatif', entreprise.justificatifFourni ? 'Reçu' : 'Pas encore envoyé'],
@@ -167,6 +182,21 @@ export function Etablissement({ entreprise, onModifie }: { entreprise: Entrepris
             onChange={(e) => changer('adresse', e.target.value)}
             erreur={erreurs.adresse}
           />
+          <Champ
+            libelle="Numéro SIRET (facultatif)"
+            name="siret"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={20}
+            aide={
+              entreprise.siret
+                ? `${AIDE_SIRET} Un nouveau numéro sera vérifié à nouveau.`
+                : `${AIDE_SIRET} Il accélère la vérification de votre compte.`
+            }
+            value={v.siret}
+            onChange={(e) => changer('siret', e.target.value)}
+            erreur={erreurs.siret}
+          />
           <p className="t-legende secondaire">
             L’adresse e-mail du compte ({entreprise.email}) ne peut pas être modifiée ici. Contactez l’administration AiCity
             si besoin.
@@ -194,5 +224,25 @@ export function Etablissement({ entreprise, onModifie }: { entreprise: Entrepris
         </dl>
       )}
     </section>
+  );
+}
+
+// Valeur de la ligne « SIRET » : le numéro, puis le résultat du contrôle dans l'annuaire public.
+// Ce contrôle est indicatif : c'est l'administration qui valide le compte.
+function Siret({ entreprise }: { entreprise: Entreprise }) {
+  if (!entreprise.siret) return <span className="secondaire">Non renseigné</span>;
+  return (
+    <div className="siret">
+      <span>{formaterSiret(entreprise.siret)}</span>
+      {entreprise.siretVerifie ? (
+        <span className="t-legende siret-verifie">
+          <BadgeCheck size={16} aria-hidden="true" />
+          Trouvé dans l’annuaire des entreprises
+          {entreprise.siretNomOfficiel && ` : ${entreprise.siretNomOfficiel}`}
+        </span>
+      ) : (
+        <span className="t-legende secondaire">Pas encore confirmé par l’annuaire : l’administration le vérifiera.</span>
+      )}
+    </div>
   );
 }
