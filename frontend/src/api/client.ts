@@ -29,6 +29,24 @@ export type OffreApi = {
   majLe: string;
   categorie: { code: string; libelleFr: string; libelleEn: string; picto: string | null };
   entreprise: { id: string; nom: string } | null;
+  // Avec une position (PR #46) : distance à vol d'oiseau et trajet à pied, calculés par le backend.
+  distanceM?: number;
+  trajetMinutes?: number;
+};
+
+// Synthèse par catégorie des offres autour d'un point (GET /citoyen/offres/synthese).
+export type SyntheseApi = {
+  total: number;
+  categories: {
+    code: string;
+    libelleFr: string;
+    libelleEn: string;
+    picto: string | null;
+    nombre: number;
+    gratuites: number;
+    prixMoyen: number | null; // moyenne des offres payantes ; null si aucune
+    proches: number; // offres à moins de 500 m
+  }[];
 };
 
 export type ResultatApi = {
@@ -152,17 +170,12 @@ export async function interpreter(texte: string): Promise<Interpretation> {
   return interpretation;
 }
 
-// Toutes les offres visibles autour d'un point (vue Catégories), page par page.
-export async function chargerOffresAutour(latitude: number, longitude: number, rayonM: number): Promise<OffreApi[]> {
-  const offres: OffreApi[] = [];
-  for (let page = 1; page <= 10; page++) {
-    const r = await requete<{ elements: OffreApi[]; total: number }>(
-      `/citoyen/offres?latitude=${latitude}&longitude=${longitude}&rayonM=${rayonM}&taille=500&page=${page}&langue=${langue}`,
-    );
-    offres.push(...r.elements);
-    if (r.elements.length === 0 || offres.length >= r.total) break;
-  }
-  return offres;
+// Vue Catégories : le backend compte les offres du cercle par catégorie, en une seule requête
+// (avant : jusqu'à 10 pages de 500 offres à télécharger et compter ici).
+export function chargerSynthese(latitude: number, longitude: number, rayonM: number): Promise<SyntheseApi> {
+  return requete<SyntheseApi>(
+    `/citoyen/offres/synthese?latitude=${latitude}&longitude=${longitude}&rayonM=${rayonM}&langue=${langue}`,
+  );
 }
 
 // Accueil « À découvrir » : une seule page d'offres autour d'un point.
