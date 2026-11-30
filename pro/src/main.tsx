@@ -23,6 +23,7 @@ import ViePrivee from './pages/ViePrivee';
 import AdminEntreprise from './pages/admin/Entreprise';
 import AdminEntreprises from './pages/admin/Entreprises';
 import AdminOffres from './pages/admin/Offres';
+import AdminSignalements from './pages/admin/Signalements';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -61,6 +62,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="entreprises" element={<AdminEntreprises />} />
             <Route path="entreprises/:id" element={<AdminEntreprise />} />
             <Route path="offres" element={<AdminOffres />} />
+            <Route path="signalements" element={<AdminSignalements />} />
           </Route>
           <Route path="*" element={<Introuvable />} />
         </Routes>
