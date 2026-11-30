@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight, History } from 'lucide-react-native';
 import { View, Text, TextInput, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import BoutonChoix from '../components/BoutonChoix';
 import { ICONES_CATEGORIE } from '../components/Icones';
@@ -10,6 +10,7 @@ import { useTextes } from '../i18n';
 import { Choix } from '../types/questions';
 
 type Props = {
+  habituelles?: string[]; // envies gardées dans le compte, proposées en un geste
   choix: Choix<string>[];
   valeurs: string[];
   onBasculer: (valeur: string) => void;
@@ -20,7 +21,7 @@ type Props = {
 // Retour affiché sous le champ « Autre… ».
 type Retour = { ok: boolean; message: string };
 
-export default function EcranInterets({ choix, valeurs, onBasculer, onAjouter, onSuivant }: Props) {
+export default function EcranInterets({ choix, valeurs, onBasculer, onAjouter, onSuivant, habituelles = [] }: Props) {
   const t = useTextes();
   const d = useDesign();
   const [aEssaye, setAEssaye] = useState(false);
@@ -49,6 +50,12 @@ export default function EcranInterets({ choix, valeurs, onBasculer, onAjouter, o
     }
   };
 
+  const aReprendre = habituelles.filter((c) => !valeurs.includes(c) && choix.some((x) => x.valeur === c));
+  const libellesHabituels = habituelles
+    .map((c) => choix.find((x) => x.valeur === c)?.libelle)
+    .filter(Boolean)
+    .join(', ');
+
   const suivant = () => {
     if (valeurs.length === 0) {
       setAEssaye(true);
@@ -66,6 +73,19 @@ export default function EcranInterets({ choix, valeurs, onBasculer, onAjouter, o
         titre={t.interets.titre}
         aide={t.interets.aide}
       />
+
+      {/* Compte ouvert : un geste pour reprendre les envies gardées, sans rien imposer. */}
+      {aReprendre.length > 0 && (
+        <Pressable
+          onPress={() => onAjouter(habituelles)}
+          accessibilityRole="button"
+          accessibilityLabel={t.preferences.reprendreA11y(libellesHabituels)}
+          style={({ pressed }) => [styles.reprendre, { minHeight: d.px(48), marginBottom: d.px(espace.l) }, pressed && styles.appuye]}
+        >
+          <History size={d.px(18)} color={couleurs.lien} />
+          <Text style={[d.typo('corpsFort'), styles.reprendreTexte]}>{t.preferences.reprendre(libellesHabituels)}</Text>
+        </Pressable>
+      )}
 
       <View style={styles.grille}>
         {choix.map((c) => (
@@ -117,6 +137,18 @@ export default function EcranInterets({ choix, valeurs, onBasculer, onAjouter, o
 }
 
 const styles = StyleSheet.create({
+  reprendre: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 14,
+    borderRadius: rayons.s,
+    borderWidth: 1,
+    borderColor: couleurs.lien,
+    backgroundColor: '#FFFFFF',
+  },
+  reprendreTexte: { color: couleurs.lien, flexShrink: 1 },
   grille: { flexDirection: 'row', flexWrap: 'wrap', columnGap: espace.s, marginBottom: espace.xl },
   case: { flexGrow: 1, flexBasis: 240 },
   champLibelle: { color: couleurs.texte, marginBottom: espace.s },

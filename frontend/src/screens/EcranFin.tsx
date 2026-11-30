@@ -6,6 +6,7 @@ import CitySkyline from '../components/CitySkyline';
 import { RETOUR_ACCUEIL_SECONDES } from '../config';
 import { sombre, rayons, typo } from '../theme';
 import { useTextes } from '../i18n';
+import { useCompte } from '../compte';
 
 type Props = {
   onAccueil: () => void;
@@ -13,6 +14,8 @@ type Props = {
 
 export default function EcranFin({ onAccueil }: Props) {
   const t = useTextes();
+  // Avec un compte ouvert, on ne prétend pas que tout est effacé.
+  const { compte } = useCompte();
   const [reste, setReste] = useState(RETOUR_ACCUEIL_SECONDES);
 
   useEffect(() => {
@@ -32,7 +35,7 @@ export default function EcranFin({ onAccueil }: Props) {
         <Text accessibilityRole="header" style={styles.titre}>
           {t.fin.titre}
         </Text>
-        <Text style={styles.texte}>{t.fin.texte}</Text>
+        <Text style={styles.texte}>{compte ? t.fin.texteCompte : t.fin.texte}</Text>
 
         {/* Le lecteur d'écran n'annonce pas chaque seconde : seulement le texte complet. */}
         <View style={styles.compteur} accessible accessibilityLabel={t.fin.retourAuto(reste)}>
@@ -53,7 +56,7 @@ export default function EcranFin({ onAccueil }: Props) {
 
         <View style={styles.badge}>
           <ShieldCheck size={18} color={sombre.primaire} />
-          <Text style={styles.badgeTexte}>{t.fin.badge}</Text>
+          <Text style={styles.badgeTexte}>{compte ? t.fin.badgeCompte : t.fin.badge}</Text>
         </View>
       </ScrollView>
 

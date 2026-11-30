@@ -5,11 +5,16 @@ import { Bouton, Message, Page, useDesign } from '../design';
 import { ErreurApi, mesDonnees, OffreApi } from '../api/client';
 import { CompteNonCitoyen, useCompte } from '../compte';
 import { useLangue, useTextes } from '../i18n';
+import { Choix } from '../types/questions';
+import { Budget } from '../types/parcours';
+import { formaterPrix } from '../utils/format';
 import { couleurs, espace, polices, rayons } from '../theme';
 
 type Props = {
   onTerminer: () => void; // retour à l'accueil
   onOuvrir: (offre: OffreApi) => void; // ouvre la fiche d'un favori
+  categories: Choix<string>[]; // libellés des envies, dans la langue choisie
+  budgets: Choix<Budget>[];
 };
 
 type Mode = 'connexion' | 'inscription';
@@ -71,10 +76,15 @@ function Champ({
 }
 
 // Compte facultatif, sur téléphone uniquement : se connecter, créer un compte, ou voir le compte ouvert.
-export default function EcranCompte({ onTerminer, onOuvrir }: Props) {
+export default function EcranCompte({ onTerminer, onOuvrir, categories, budgets }: Props) {
   const d = useDesign();
   const t = useTextes();
-  const { compte, connecter, inscrire, deconnecter, supprimer, favoris, basculerFavori, rechargerFavoris } = useCompte();
+  const { compte, connecter, inscrire, deconnecter, supprimer, favoris, basculerFavori, rechargerFavoris, preferences, memoriserPreferences } =
+    useCompte();
+  const [messagePreferences, setMessagePreferences] = useState<{ type: 'succes' | 'erreur'; texte: string } | null>(null);
+  const prefsEnregistrees = preferences && preferences.categories.length > 0 ? preferences : null;
+  const libelleBudget = (b: number | null) =>
+    b === null ? t.preferences.sansLimite : (budgets.find((x) => x.valeur === b)?.libelle ?? formaterPrix(b, t));
   const langue = useLangue();
   const [erreurFavori, setErreurFavori] = useState<string | null>(null);
 
@@ -263,6 +273,45 @@ export default function EcranCompte({ onTerminer, onOuvrir }: Props) {
               </Pressable>
             </View>
           ))}
+        </View>
+
+        <View style={[styles.section, { marginTop: d.px(espace.l), padding: d.px(espace.l), gap: d.px(espace.m) }]}>
+          <Text accessibilityRole="header" style={[d.typo('sousTitre'), styles.texte]}>
+            {t.preferences.titre}
+          </Text>
+          <Text style={[d.typo('corps'), styles.secondaire]}>{t.preferences.texte}</Text>
+          {messagePreferences && <Message type={messagePreferences.type} texte={messagePreferences.texte} />}
+          {prefsEnregistrees ? (
+            <>
+              <View style={styles.ligneInfo}>
+                <Text style={[d.typo('legende'), styles.secondaire, styles.ligneLibelle]}>{t.preferences.envies}</Text>
+                <Text style={[d.typo('corpsFort'), styles.texte, { flex: 1 }]}>
+                  {prefsEnregistrees.categories.map((c) => categories.find((x) => x.valeur === c)?.libelle ?? c).join(', ')}
+                </Text>
+              </View>
+              <View style={styles.ligneInfo}>
+                <Text style={[d.typo('legende'), styles.secondaire, styles.ligneLibelle]}>{t.preferences.budget}</Text>
+                <Text style={[d.typo('corpsFort'), styles.texte, { flex: 1 }]}>{libelleBudget(prefsEnregistrees.budgetMax)}</Text>
+              </View>
+              <Pressable
+                onPress={async () => {
+                  setMessagePreferences(null);
+                  try {
+                    await memoriserPreferences({ categories: [], budgetMax: null });
+                    setMessagePreferences({ type: 'succes', texte: t.preferences.effacees });
+                  } catch {
+                    setMessagePreferences({ type: 'erreur', texte: t.preferences.erreur });
+                  }
+                }}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.secondaireBouton, { minHeight: d.px(48) }, pressed && styles.ongletAppuye]}
+              >
+                <Text style={[d.typo('corpsFort'), styles.texte]}>{t.preferences.effacer}</Text>
+              </Pressable>
+            </>
+          ) : (
+            <Text style={[d.typo('corps'), styles.secondaire]}>{t.preferences.aucune}</Text>
+          )}
         </View>
 
         <View style={[styles.section, { marginTop: d.px(espace.l), padding: d.px(espace.l), gap: d.px(espace.m) }]}>
@@ -496,6 +545,8 @@ const styles = StyleSheet.create({
   envoyerTexte: { color: couleurs.surPrimaire },
   section: { borderRadius: rayons.s, borderWidth: 1, borderColor: couleurs.trait, backgroundColor: '#FFFFFF' },
   sectionDanger: { borderColor: '#F1C9C5' },
+  ligneInfo: { flexDirection: 'row', gap: 12, alignItems: 'baseline' },
+  ligneLibelle: { width: 72 },
   favori: { flexDirection: 'row', alignItems: 'center', gap: 4, borderTopWidth: 1, borderTopColor: couleurs.trait },
   favoriOuvrir: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: rayons.s, paddingHorizontal: 4 },
   favoriRetirer: { alignItems: 'center', justifyContent: 'center', borderRadius: rayons.s },

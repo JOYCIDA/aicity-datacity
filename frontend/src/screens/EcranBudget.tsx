@@ -6,10 +6,12 @@ import { iconeBudget } from '../components/Icones';
 import { Bouton, EnteteQuestion, Message, Page, useDesign } from '../design';
 import { couleurs, espace, polices, rayons } from '../theme';
 import { useTextes } from '../i18n';
+import { useCompte } from '../compte';
 import { Budget } from '../types/parcours';
 import { Choix, SaisieLibre } from '../types/questions';
 
 type Props = {
+  repris?: boolean; // budget habituel du compte déjà sélectionné
   choix: Choix<Budget>[];
   saisieLibre: SaisieLibre | null;
   valeur?: Budget;
@@ -20,8 +22,10 @@ type Props = {
 // Montant en euros avec au plus 2 décimales, virgule ou point.
 const FORMAT_MONTANT = /^\d+([.,]\d{1,2})?$/;
 
-export default function EcranBudget({ choix, saisieLibre, valeur, onChoisir, onSuivant }: Props) {
+export default function EcranBudget({ choix, saisieLibre, valeur, onChoisir, onSuivant, repris = false }: Props) {
   const t = useTextes();
+  // Avec un compte ouvert, la recherche est gardée : on ne dit pas le contraire.
+  const { compte } = useCompte();
   const d = useDesign();
   const [aEssaye, setAEssaye] = useState(false);
   const montantLibre = valeur !== undefined && !choix.some((c) => c.valeur === valeur);
@@ -60,7 +64,7 @@ export default function EcranBudget({ choix, saisieLibre, valeur, onChoisir, onS
         <>
           <View style={styles.confidentialite}>
             <ShieldCheck size={d.px(18)} color={couleurs.lien} />
-            <Text style={[d.typo('legende'), styles.confidentialiteTexte]}>{t.budget.confidentialite}</Text>
+            <Text style={[d.typo('legende'), styles.confidentialiteTexte]}>{compte ? t.budget.confidentialiteCompte : t.budget.confidentialite}</Text>
           </View>
           <Bouton libelle={t.budget.voirResultats} a11y={t.budget.voirResultatsA11y} onPress={suivant} />
         </>
@@ -73,6 +77,7 @@ export default function EcranBudget({ choix, saisieLibre, valeur, onChoisir, onS
         titre={t.budget.titre}
         aide={t.uneReponse}
       />
+      {repris && <Message type="info" texte={t.preferences.budgetRepris} />}
 
       <View accessibilityRole="radiogroup">
         {choix.map((c) => (

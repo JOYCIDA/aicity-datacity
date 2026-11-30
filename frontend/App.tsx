@@ -18,7 +18,7 @@ import EcranSignalement from './src/screens/EcranSignalement';
 import EcranFin from './src/screens/EcranFin';
 import EcranSemaine from './src/screens/EcranSemaine';
 import EcranCompte from './src/screens/EcranCompte';
-import { CompteProvider } from './src/compte';
+import { CompteProvider, useCompte } from './src/compte';
 import { INACTIVITE_FIN_MS } from './src/config';
 import EtatChargement from './src/components/EtatChargement';
 import KioskTopBar from './src/components/KioskTopBar';
@@ -43,7 +43,20 @@ type Etape =
   | 'compte'
   | 'fin';
 
+// Le compte (facultatif, téléphone) est lu par toute l'appli : son fournisseur l'enveloppe.
 export default function App() {
+  return (
+    <CompteProvider>
+      <Appli />
+    </CompteProvider>
+  );
+}
+
+function Appli() {
+  const { compte, preferences, memoriserPreferences } = useCompte();
+  // Préférences déjà enregistrées une fois (une recherche a toujours au moins une envie).
+  const prefs = compte && preferences && preferences.categories.length > 0 ? preferences : null;
+  const [budgetRepris, setBudgetRepris] = useState(false);
   const [policesPretes] = useFonts({
     SpaceGrotesk_700Bold,
     InstrumentSans_400Regular,
@@ -164,7 +177,6 @@ export default function App() {
 
   return (
     <LangueContext.Provider value={langue}>
-      <CompteProvider>
       <SafeAreaProvider>
         <SafeAreaView
           style={{ flex: 1, backgroundColor: couleurs.fond }}
@@ -208,7 +220,9 @@ export default function App() {
                 onSemaine={() => setEtape('semaine')}
                 onCompte={() => setEtape('compte')}
                 onRaccourci={(categorie) => {
-                  setReponses({ ...reponses, interets: [categorie] });
+                  // Avec un compte : le budget habituel est repris (il reste modifiable).
+                  setReponses({ ...reponses, interets: [categorie], ...(prefs ? { budget: prefs.budgetMax } : {}) });
+                  setBudgetRepris(!!prefs);
                   setEtape('duree');
                 }}
               />
@@ -248,6 +262,7 @@ export default function App() {
                   setReponses({ ...reponses, interets: [...new Set([...reponses.interets, ...codes])] })
                 }
                 onSuivant={() => setEtape('budget')}
+                habituelles={prefs?.categories ?? []}
               />
             )}
 
@@ -256,8 +271,16 @@ export default function App() {
                 choix={questions.budgets}
                 saisieLibre={questions.budgetLibre}
                 valeur={reponses.budget}
-                onChoisir={(budget) => setReponses({ ...reponses, budget })}
+                onChoisir={(budget) => {
+                  setReponses({ ...reponses, budget });
+                  setBudgetRepris(false);
+                }}
+                repris={budgetRepris}
                 onSuivant={() => {
+                  // Avec un compte : les choix de cette recherche deviennent les préférences.
+                  if (compte) {
+                    memoriserPreferences({ categories: reponses.interets, budgetMax: reponses.budget ?? null }).catch(() => {});
+                  }
                   setRecherche(null);
                   setEtape('resultats');
                 }}
@@ -313,12 +336,16 @@ export default function App() {
               />
             )}
 
-            {etape === 'compte' && <EcranCompte onTerminer={retourAccueil} onOuvrir={ouvrirFavori} />}
+            {etape === 'compte' && <EcranCompte
+                onTerminer={retourAccueil}
+                onOuvrir={ouvrirFavori}
+                categories={questions?.categories ?? []}
+                budgets={questions?.budgets ?? []}
+              />}
             {etape === 'fin' && <EcranFin onAccueil={retourAccueil} />}
           </Apparition>
         </SafeAreaView>
       </SafeAreaProvider>
-      </CompteProvider>
     </LangueContext.Provider>
   );
 }

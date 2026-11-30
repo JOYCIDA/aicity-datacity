@@ -79,6 +79,20 @@ const FR = {
     retirerA11y: (titre: string) => `Retirer « ${titre} » de mes favoris`,
     explication: 'Une activité que tu as gardée dans tes favoris.',
   },
+  preferences: {
+    reprendre: (libelles: string) => `Reprendre mes envies habituelles : ${libelles}`,
+    reprendreA11y: (libelles: string) => `Ajouter mes envies habituelles : ${libelles}`,
+    budgetRepris: 'Ton budget habituel est déjà choisi. Tu peux le changer.',
+    titre: 'Mes préférences',
+    texte: 'Gardées à chaque recherche faite avec ton compte, pour aller plus vite la fois suivante.',
+    envies: 'Envies',
+    budget: 'Budget',
+    aucune: 'Pas encore de préférences : elles seront gardées à ta prochaine recherche.',
+    sansLimite: 'Sans limite',
+    effacer: 'Effacer mes préférences',
+    effacees: 'Préférences effacées.',
+    erreur: 'Les préférences n’ont pas pu être effacées. Réessaie.',
+  },
   semaine: {
     lien: 'Cette semaine autour de moi',
     titre: 'Cette semaine autour de toi',
@@ -128,6 +142,7 @@ const FR = {
     montantInvalide: (min: string, max: string, unite: string) =>
       `Entre un montant entre ${min} et ${max} ${unite}, avec au plus 2 chiffres après la virgule.`,
     confidentialite: 'Tes données ne sont pas enregistrées.',
+    confidentialiteCompte: 'Ta recherche est gardée dans ton compte.',
     voirResultats: 'Voir les résultats',
     voirResultatsA11y: 'Voir les résultats',
   },
@@ -149,6 +164,9 @@ const FR = {
     texte: "Ta session est terminée. Toutes tes données ont été effacées. La borne reviendra à l’accueil dans quelques secondes.",
     retourAuto: (s: number) => `Retour automatique dans ${s} seconde${s > 1 ? 's' : ''}`,
     revenir: "Revenir à l’accueil",
+    // Compte ouvert (téléphone) : la session se termine, mais le compte garde favoris, préférences et recherches.
+    texteCompte: 'Ta session est terminée. Tes favoris, tes préférences et tes recherches restent dans ton compte.',
+    badgeCompte: 'Session terminée · Compte toujours ouvert sur ce téléphone',
     badge: 'Session effacée · Aucun compte · Aucune donnée conservée',
   },
   carte: {
@@ -311,6 +329,20 @@ const EN: Textes = {
     retirerA11y: (titre: string) => `Remove “${titre}” from my favourites`,
     explication: 'An activity you saved to your favourites.',
   },
+  preferences: {
+    reprendre: (libelles: string) => `Use my usual interests: ${libelles}`,
+    reprendreA11y: (libelles: string) => `Add my usual interests: ${libelles}`,
+    budgetRepris: 'Your usual budget is already selected. You can change it.',
+    titre: 'My preferences',
+    texte: 'Saved with each search made with your account, to go faster next time.',
+    envies: 'Interests',
+    budget: 'Budget',
+    aucune: 'No preferences yet: they will be saved with your next search.',
+    sansLimite: 'No limit',
+    effacer: 'Clear my preferences',
+    effacees: 'Preferences cleared.',
+    erreur: 'The preferences could not be cleared. Try again.',
+  },
   semaine: {
     lien: 'This week around me',
     titre: 'This week around you',
@@ -360,6 +392,7 @@ const EN: Textes = {
     montantInvalide: (min, max, unite) =>
       `Enter an amount between ${min} and ${max} ${unite}, with at most 2 decimal places.`,
     confidentialite: 'Your data is not stored.',
+    confidentialiteCompte: 'Your search is kept in your account.',
     voirResultats: 'See results',
     voirResultatsA11y: 'See results',
   },
@@ -381,6 +414,8 @@ const EN: Textes = {
     texte: 'Your session is over. All your data has been erased. The kiosk will return to the home screen in a few seconds.',
     retourAuto: (s) => `Back to home in ${s} second${s > 1 ? 's' : ''}`,
     revenir: 'Back to home',
+    texteCompte: 'Your session is over. Your favourites, preferences and searches stay in your account.',
+    badgeCompte: 'Session over · Account still open on this phone',
     badge: 'Session erased · No account · No data kept',
   },
   carte: {
