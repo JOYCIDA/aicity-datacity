@@ -53,7 +53,7 @@ export default function EcranSemaine({ onOuvrir }: Props) {
     setActivites(null);
     try {
       const { position, remarque: r } = await obtenirPosition();
-      const offres = await chargerOffresSemaine(position.latitude, position.longitude, finSemaine);
+      const offres = await chargerOffresSemaine(position.latitude, position.longitude);
       setRemarque(r);
       setActivites(
         offres
