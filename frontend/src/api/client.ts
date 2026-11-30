@@ -1,5 +1,6 @@
 import { API_URL } from '../config';
 import { Langue, TEXTES } from '../i18n';
+import { MotifSignalement } from '../types/signalement';
 
 // Formes renvoyées par le backend (backend/src/services/recommandation.service.ts, utils/dto.ts).
 export type SourceOffre = 'ENTREPRISE' | 'OPENAGENDA' | 'DATA_GOUV' | 'PARIS_OPEN_DATA';
@@ -221,6 +222,16 @@ export async function chargerOffresSemaine(latitude: number, longitude: number):
 export function signalerVue(offreId: string): void {
   // Route dédiée (PR #46) : sans corps, réponse 204. L'ancien GET de la fiche comptait aussi la vue.
   requete(`/citoyen/offres/${encodeURIComponent(offreId)}/vue`, { method: 'POST' }).catch(() => {});
+}
+
+// Signalement d'un problème sur une offre : anonyme (compte, borne ou session anonyme), lu par l'administration.
+export function signalerOffre(offreId: string, motif: MotifSignalement, commentaire: string): Promise<void> {
+  return avecSession(() =>
+    requete<unknown>('/citoyen/signalement', {
+      method: 'POST',
+      body: JSON.stringify({ offreId, motif, ...(commentaire ? { commentaire } : {}) }),
+    }),
+  ).then(() => undefined);
 }
 
 export function recommander(criteres: Criteres): Promise<ReponseRecommandations> {

@@ -330,9 +330,6 @@ function Appli() {
               <EcranSignalement
                 activite={activiteChoisie}
                 onRetour={() => setEtape('fiche')}
-                onEnvoyer={(signalement) =>
-                  console.log('Signalement (non envoyé au serveur)', signalement)
-                }
               />
             )}
 

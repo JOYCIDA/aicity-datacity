@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, CalendarPlus, Navigation, Share2, Heart } from 'lucide-react-native';
+import { ArrowUpRight, CalendarPlus, Navigation, Share2, Heart, Flag } from 'lucide-react-native';
 import {
   View,
   Text,
@@ -19,7 +19,6 @@ import MentionFrancais from '../components/MentionFrancais';
 import MentionSponsorise from '../components/MentionSponsorise';
 import { useTextes } from '../i18n';
 import { useCompte } from '../compte';
-import { SIGNALEMENT_ACTIF } from '../config';
 import { useDesign } from '../design';
 import BoutonTerminer from '../components/BoutonTerminer';
 import QrCode from '../components/QrCode';
@@ -263,11 +262,10 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
                   <ArrowUpRight size={d.px(18)} color={couleurs.texte} />
                 </Pressable>
               )}
-              {SIGNALEMENT_ACTIF && (
-                <Pressable onPress={onSignaler} accessibilityRole="button" accessibilityLabel={t.fiche.signaler} style={styles.lien}>
-                  <Text style={[d.typo('corpsFort'), styles.lienTexte]}>{t.fiche.signaler}</Text>
-                </Pressable>
-              )}
+              <Pressable onPress={onSignaler} accessibilityRole="button" accessibilityLabel={t.fiche.signaler} style={styles.lien}>
+                <Flag size={d.px(18)} color={couleurs.texte} />
+                <Text style={[d.typo('corpsFort'), styles.lienTexte]}>{t.fiche.signaler}</Text>
+              </Pressable>
               <Text style={[d.typo('legende'), styles.secondaire]}>{t.sourceMaj(activite.source, activite.date_maj)}</Text>
               <BoutonTerminer onPress={onTerminer} />
             </View>
