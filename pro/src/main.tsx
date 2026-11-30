@@ -1,13 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import '@fontsource/instrument-sans/400.css';
 import '@fontsource/instrument-sans/500.css';
 import '@fontsource/instrument-sans/600.css';
 import '@fontsource/space-grotesk/700.css';
 import './styles.css';
 import { AuthProvider } from './auth';
-import { EspacePro } from './composants/EspacePro';
+import { EspaceAdmin, EspacePro } from './composants/EspacePro';
 import { Protegee } from './composants/Protegee';
 import Connexion from './pages/Connexion';
 import DetailOffre from './pages/DetailOffre';
@@ -20,6 +20,8 @@ import NouvelleOffre from './pages/NouvelleOffre';
 import MotDePasseOublie from './pages/MotDePasseOublie';
 import TableauDeBord from './pages/TableauDeBord';
 import ViePrivee from './pages/ViePrivee';
+import AdminEntreprise from './pages/admin/Entreprise';
+import AdminEntreprises from './pages/admin/Entreprises';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -44,6 +46,19 @@ createRoot(document.getElementById('root')!).render(
             <Route path="offres/:id" element={<DetailOffre />} />
             <Route path="offres/:id/modifier" element={<ModifierOffre />} />
             <Route path="compte" element={<MonCompte />} />
+          </Route>
+          {/* Espace administrateur : même mise en page, réservé au rôle ADMIN */}
+          <Route
+            path="admin"
+            element={
+              <Protegee role="ADMIN">
+                <EspaceAdmin />
+              </Protegee>
+            }
+          >
+            <Route index element={<Navigate to="entreprises" replace />} />
+            <Route path="entreprises" element={<AdminEntreprises />} />
+            <Route path="entreprises/:id" element={<AdminEntreprise />} />
           </Route>
           <Route path="*" element={<Introuvable />} />
         </Routes>
