@@ -28,6 +28,9 @@ export const selectionOffre = {
   sourceUrl: true,
   statut: true,
   motifRefus: true,
+  photoRefusee: true,
+  misEnAvant: true,
+  misEnAvantJusqu: true,
   creeLe: true,
   majLe: true,
   categorie: { select: selectionCategorie },
@@ -50,10 +53,23 @@ export type LangueContenu = 'FR' | 'EN';
  * demandé (l'interface peut alors l'indiquer).
  */
 export function offrePubliqueDto(o: OffreSelectionnee, langue: LangueContenu = 'FR') {
-  const { motifRefus: _m, statut: _s, titreEn, descriptionEn, lieuEn, ...publique } = offreDto(o);
-  if (langue !== 'EN') return { ...publique, langue: 'FR' as LangueContenu, traduit: true };
+  const {
+    motifRefus: _m,
+    statut: _s,
+    photoRefusee: _p,
+    misEnAvant: sponsorisee,
+    misEnAvantJusqu: jusqu,
+    titreEn,
+    descriptionEn,
+    lieuEn,
+    ...publique
+  } = offreDto(o);
+  // Offre sponsorisée : décision de l'administration, éventuellement limitée dans le temps.
+  const mise = { misEnAvant: sponsorisee && (jusqu === null || new Date(jusqu) >= new Date()) };
+  if (langue !== 'EN') return { ...publique, ...mise, langue: 'FR' as LangueContenu, traduit: true };
   return {
     ...publique,
+    ...mise,
     titre: titreEn ?? publique.titre,
     description: publique.description === null ? null : (descriptionEn ?? publique.description),
     lieu: lieuEn ?? publique.lieu,
@@ -68,6 +84,9 @@ export const selectionEntreprise = {
   typeActivite: true,
   adresse: true,
   justificatifUrl: true,
+  siret: true,
+  siretVerifie: true,
+  siretNomOfficiel: true,
   statut: true,
   motifRefus: true,
   creeLe: true,

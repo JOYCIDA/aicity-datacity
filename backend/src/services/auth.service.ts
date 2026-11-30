@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../prisma/client.js';
 import { env } from '../config/env.js';
 import { conflict, notFound, unauthorized } from '../utils/errors.js';
+import { donneesSiret, siretLibre } from './entreprise.service.js';
 import { signerToken } from '../utils/jwt.js';
 import type { ConnexionDto, InscriptionDto } from '../schemas/auth.schema.js';
 
@@ -20,6 +21,12 @@ export async function inscrire(dto: InscriptionDto) {
   const existant = await prisma.utilisateur.findUnique({ where: { email: dto.email } });
   if (existant) throw conflict('Cette adresse e-mail est déjà utilisée');
 
+  let verificationSiret = {};
+  if (dto.role === 'ENTREPRISE' && dto.entreprise.siret) {
+    await siretLibre(dto.entreprise.siret);
+    verificationSiret = await donneesSiret(dto.entreprise.siret);
+  }
+
   const motDePasseHash = await bcrypt.hash(dto.motDePasse, COUT_BCRYPT);
   try {
     const utilisateur = await prisma.utilisateur.create({
@@ -29,13 +36,17 @@ export async function inscrire(dto: InscriptionDto) {
         role: dto.role,
         langue: dto.langue,
         // RG5/RG8 : un compte entreprise naît EN_ATTENTE (valeur par défaut du schéma).
-        ...(dto.role === 'ENTREPRISE' ? { entreprise: { create: dto.entreprise } } : {}),
+        ...(dto.role === 'ENTREPRISE' ? { entreprise: { create: { ...dto.entreprise, ...verificationSiret } } } : {}),
       },
       select: selectionPublique,
     });
     return { token: signerToken(utilisateur), utilisateur };
   } catch (err) {
-    if (estContrainteUnique(err)) throw conflict('Cette adresse e-mail est déjà utilisée');
+    if (estContrainteUnique(err)) {
+      // Course entre deux inscriptions : e-mail ou SIRET pris entre la vérification et l'écriture.
+      const email = await prisma.utilisateur.findUnique({ where: { email: dto.email } });
+      throw conflict(email ? 'Cette adresse e-mail est déjà utilisée' : 'Ce numéro SIRET est déjà rattaché à un compte');
+    }
     throw err;
   }
 }

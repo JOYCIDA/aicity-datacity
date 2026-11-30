@@ -7,6 +7,9 @@ export const MOTIFS_SIGNALEMENT = [
   'LIEU_INCORRECT',
   'CONTENU_INAPPROPRIE',
   'AUTRE',
+  'HORAIRES_ERRONES',
+  'PRIX_ERRONE',
+  'ANNULEE',
 ] as const;
 
 export const signalementSchema = z.object({

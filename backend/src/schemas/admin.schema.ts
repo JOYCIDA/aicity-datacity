@@ -28,8 +28,23 @@ export const decisionOffreSchema = z
   .object({
     decision: z.enum(['VALIDE', 'REFUSE']),
     motif: motif.optional(),
+    /** Avec un refus : la photo est en cause (qualité, confidentialité...) et doit être remplacée. */
+    photo: z.boolean().optional(),
   })
-  .refine(motifSiDefavorable, messageMotif);
+  .refine(motifSiDefavorable, messageMotif)
+  .refine((o) => !o.photo || o.decision === 'REFUSE', {
+    message: 'La photo ne peut être refusée qu’avec un refus de l’offre',
+    path: ['photo'],
+  });
+
+/** Mise en avant d'une offre (sponsorisée), éventuellement jusqu'à une date. */
+export const miseEnAvantSchema = z
+  .object({ misEnAvant: z.boolean(), jusqu: z.coerce.date().nullish() })
+  .refine((o) => !o.misEnAvant || !o.jusqu || o.jusqu > new Date(), {
+    message: 'La date de fin doit être dans le futur',
+    path: ['jusqu'],
+  });
+export type MiseEnAvantDto = z.infer<typeof miseEnAvantSchema>;
 
 /** Journal des décisions, du plus récent au plus ancien, filtrable. */
 export const journalSchema = paginationSchema

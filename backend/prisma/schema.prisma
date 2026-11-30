@@ -66,6 +66,9 @@ enum MotifSignalement {
   LIEU_INCORRECT
   CONTENU_INAPPROPRIE
   AUTRE
+  HORAIRES_ERRONES
+  PRIX_ERRONE
+  ANNULEE
 }
 
 enum DecisionModeration {
@@ -97,6 +100,10 @@ model Entreprise {
   typeActivite    String
   adresse         String
   justificatifUrl String?
+  siret           String?      @unique
+  // Résultat du contrôle auprès de l'annuaire public des entreprises (indicatif, l'administrateur décide).
+  siretVerifie    Boolean      @default(false)
+  siretNomOfficiel String?
   statut          StatutCompte @default(EN_ATTENTE)
   motifRefus      String?
   creeLe          DateTime     @default(now())
@@ -148,6 +155,11 @@ model Offre {
   statut        StatutOffre @default(EN_ATTENTE)
   vues          Int         @default(0)
   motifRefus    String?
+  // Modération : la photo a été refusée ; elle doit être remplacée ou retirée avant de renvoyer l'offre.
+  photoRefusee  Boolean     @default(false)
+  // Mise en avant (offre sponsorisée) décidée par l'administration, éventuellement jusqu'à une date.
+  misEnAvant    Boolean     @default(false)
+  misEnAvantJusqu DateTime?
   creeLe        DateTime    @default(now())
   majLe         DateTime    @default(now()) @updatedAt
 

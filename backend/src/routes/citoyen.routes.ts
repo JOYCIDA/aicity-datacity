@@ -21,8 +21,13 @@ export const citoyenRouter = Router();
 // Envoyé par une borne, le jeton de session fait de chaque consultation une activité (RG1).
 citoyenRouter.get('/questions', sessionSiPresente, recommandation.questions);
 citoyenRouter.get('/offres', sessionSiPresente, offresPubliques.lister);
+// Accueil et écran des catégories : avant « /offres/:id » pour ne pas être pris pour un identifiant.
+citoyenRouter.get('/decouvertes', sessionSiPresente, offresPubliques.decouvertes);
+citoyenRouter.get('/offres/synthese', sessionSiPresente, offresPubliques.synthese);
 citoyenRouter.get('/offres/:id', sessionSiPresente, offresPubliques.detail);
 citoyenRouter.post('/interpretations', sessionSiPresente, recommandation.interpreter);
+// Une vue anonyme par ouverture de fiche (statistiques des entreprises), limitée par adresse IP.
+citoyenRouter.post('/offres/:id/vue', limiter(env.VUES_MAX, 15), offresPubliques.compterVue);
 
 // Mode mobile (jeton CITOYEN) ou mode borne (jeton de session, position de la borne).
 citoyenRouter.post('/recommandations', citoyenOuSession, recommandation.recommander);

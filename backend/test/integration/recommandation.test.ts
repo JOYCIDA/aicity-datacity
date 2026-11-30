@@ -190,6 +190,50 @@ describe.skipIf(!baseDisponible)('recommandation (UC2) et fiche (UC8)', () => {
       expect((await request(app).get(`/api/citoyen/offres?latitude=48.8`)).status).toBe(422);
     });
 
+    it('GET /offres avec position : cercle exact, tri par distance, distance et trajet à pied', async () => {
+      await creerOffre('b-600', 600);
+      await creerOffre('a-200', 200);
+      // Dans le rectangle de 1 000 m (préfiltre SQL) mais à ~1 273 m du centre : hors du cercle.
+      const dLon = 900 / (METRES_PAR_DEGRE_LAT * Math.cos((CENTRE.latitude * Math.PI) / 180));
+      await creerOffre('coin', 900, { longitude: CENTRE.longitude + dLon });
+      await creerOffre('loin', 5000);
+      const url = (extra = '') =>
+        `/api/citoyen/offres?latitude=${CENTRE.latitude}&longitude=${CENTRE.longitude}&rayonM=1000${extra}`;
+
+      const res = await request(app).get(url());
+      expect(res.body.elements.map((o: { titre: string }) => o.titre)).toEqual(['a-200', 'b-600']);
+      expect(res.body.total).toBe(2);
+      const [proche, moyenne] = res.body.elements;
+      expect(proche.distanceM).toBeGreaterThanOrEqual(195);
+      expect(proche.distanceM).toBeLessThanOrEqual(205);
+      expect(proche.trajetMinutes).toBe(4); // 200 m x 1,3 à 5 km/h
+      expect(moyenne.trajetMinutes).toBe(10); // 600 m x 1,3 à 5 km/h
+
+      // Pagination sur la liste triée : le total reste celui du cercle.
+      const page2 = await request(app).get(url('&taille=1&page=2'));
+      expect(page2.body.elements.map((o: { titre: string }) => o.titre)).toEqual(['b-600']);
+      expect(page2.body.total).toBe(2);
+
+      // Sans position : tri par date, pas de distance.
+      const sans = await request(app).get('/api/citoyen/offres');
+      expect(sans.body.elements[0]).not.toHaveProperty('distanceM');
+    });
+
+    it('POST /offres/:id/vue : compte une vue sans corps (204), 404 et rien de compté si l’offre n’est pas visible', async () => {
+      const id = await creerOffre('vue', 100);
+      const cachee = await creerOffre('vue-cachee', 100, { statut: 'EN_ATTENTE' });
+
+      for (let i = 0; i < 2; i++) expect((await request(app).post(`/api/citoyen/offres/${id}/vue`)).status).toBe(204);
+      expect((await prismaTest.offre.findUniqueOrThrow({ where: { id } })).vues).toBe(2);
+      expect(await prismaTest.statOffreJour.findMany({ where: { offreId: id } })).toEqual([
+        expect.objectContaining({ vues: 2 }),
+      ]);
+
+      expect((await request(app).post(`/api/citoyen/offres/${cachee}/vue`)).status).toBe(404);
+      expect((await request(app).post('/api/citoyen/offres/inconnue/vue')).status).toBe(404);
+      expect((await prismaTest.offre.findUniqueOrThrow({ where: { id: cachee } })).vues).toBe(0);
+    });
+
     it('GET /offres/:id : fiche publique qui compte les vues (total et par jour), 404 si non visible', async () => {
       const id = await creerOffre('fiche', 100);
       const cachee = await creerOffre('fiche-cachee', 100, { statut: 'EN_ATTENTE' });
