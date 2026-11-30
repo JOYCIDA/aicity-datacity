@@ -74,7 +74,9 @@ export default function Decouvertes({ langue, echelle, onOuvrir }: Props) {
           const categorie = langue === 'FR' ? o.categorie.libelleFr : o.categorie.libelleEn;
           // Prix seulement s'il est connu : « Prix non communiqué » n'aide pas à choisir.
           const prix = o.gratuit || o.prix !== null ? formaterPrix(o.gratuit ? 0 : o.prix, t) : null;
-          const infos = prix ? `${categorie}${SEP}${prix}` : categorie;
+          const base = prix ? `${categorie}${SEP}${prix}` : categorie;
+          // Offre sponsorisée : signalée comme telle, en tête de la ligne d'infos.
+          const infos = o.misEnAvant ? `${t.sponsorise}${SEP}${base}` : base;
           return (
             <Pressable
               key={o.id}

@@ -4,6 +4,7 @@ import { couleurs, polices } from '../theme';
 import { formaterPrix, formaterDistance, SEP } from '../utils/format';
 import { ICONES_CATEGORIE } from './Icones';
 import MentionFrancais from './MentionFrancais';
+import MentionSponsorise from './MentionSponsorise';
 import { useTextes } from '../i18n';
 import { useDesign } from '../design';
 
@@ -29,7 +30,7 @@ export default function CarteActivite({ activite, numero, onPress, vedette = fal
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${numero ? `${numero}. ` : ''}${activite.titre}, ${activite.categorieLibelle}, ${activite.lieu}, ${activite.horaires}, ${prix}, ${distance}`}
+      accessibilityLabel={`${numero ? `${numero}. ` : ''}${activite.sponsorise ? `${t.sponsorise}, ` : ''}${activite.titre}, ${activite.categorieLibelle}, ${activite.lieu}, ${activite.horaires}, ${prix}, ${distance}`}
       style={({ pressed }) => [
         styles.carte,
         vedette && styles.carteVedette,
@@ -67,6 +68,7 @@ export default function CarteActivite({ activite, numero, onPress, vedette = fal
         <View style={styles.entete}>
           <Text style={[d.typo('legende'), styles.secondaire]}>{activite.categorieLibelle}</Text>
           {activite.non_traduit && <MentionFrancais />}
+          {activite.sponsorise && <MentionSponsorise />}
         </View>
         <Text style={[d.typo(vedette ? 'sousTitre' : 'corpsFort'), styles.titre]} numberOfLines={2}>
           {activite.titre}

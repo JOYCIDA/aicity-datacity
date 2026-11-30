@@ -32,6 +32,8 @@ export type OffreApi = {
   // Avec une position (PR #46) : distance à vol d'oiseau et trajet à pied, calculés par le backend.
   distanceM?: number;
   trajetMinutes?: number;
+  // Mise en avant décidée par l'administration (offre sponsorisée), à signaler comme telle.
+  misEnAvant?: boolean;
 };
 
 // Synthèse par catégorie des offres autour d'un point (GET /citoyen/offres/synthese).

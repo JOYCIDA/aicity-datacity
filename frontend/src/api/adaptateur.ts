@@ -52,6 +52,7 @@ function activiteDepuisOffre(
     photo_credit: offre.photoCredit ?? null,
     photo_alt: offre.photoAlt ?? null,
     non_traduit: langue === 'EN' && offre.traduit === false,
+    sponsorise: offre.misEnAvant === true,
     lieu: offre.lieu,
     adresse: offre.adresse,
     lat: offre.latitude,
