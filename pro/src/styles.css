@@ -1371,8 +1371,25 @@ fieldset.champ legend {
   gap: var(--e-xl);
 }
 .detail-photo {
+  position: relative;
   margin: 0;
   overflow: hidden;
+}
+/* Étiquette sur une photo refusée : icône + texte, lisible sur n'importe quelle image */
+.photo-refusee {
+  position: absolute;
+  top: var(--e-m);
+  left: var(--e-m);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-xs);
+  margin: 0;
+  padding: var(--e-xs) var(--e-m);
+  border-radius: 999px;
+  background: var(--erreur-fond);
+  color: var(--erreur);
+  font-size: 14px;
+  font-weight: 600;
 }
 .detail-photo img {
   display: block;

@@ -185,6 +185,9 @@ export default function MesOffres() {
                             {offre.motifRefus}
                           </p>
                         )}
+                        {offre.statut === 'REFUSE' && offre.photoRefusee && (
+                          <p className="t-legende motif-refus">Photo refusée : à remplacer ou retirer.</p>
+                        )}
                       </div>
                     </div>
                   </td>

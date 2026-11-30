@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, Pause, Pencil, Play } from 'lucide-react';
+import { ArrowLeft, ImageOff, Pause, Pencil, Play } from 'lucide-react';
 import { api, ErreurApi, type Offre } from '../api';
 import { useAuth } from '../auth';
 import { Alerte } from '../composants/Alerte';
@@ -85,6 +85,7 @@ function Contenu({ offre, remplacer }: { offre: Offre; remplacer: (o: Offre) => 
       {offre.statut === 'REFUSE' && (
         <Alerte type="erreur" titre="Offre refusée par AiCity">
           {offre.motifRefus && <p className="motif">{offre.motifRefus}</p>}
+          {offre.photoRefusee && <p>La photo est en cause : remplacez-la ou retirez-la.</p>}
           <p>Corrigez l’offre : elle repartira en vérification.</p>
         </Alerte>
       )}
@@ -96,6 +97,12 @@ function Contenu({ offre, remplacer }: { offre: Offre; remplacer: (o: Offre) => 
       <div className="detail-grille">
         <div className="detail-principal">
           <figure className="carte detail-photo">
+            {offre.photoRefusee && (
+              <p className="photo-refusee">
+                <ImageOff size={16} aria-hidden="true" />
+                Photo refusée
+              </p>
+            )}
             {offre.photoUrl ? (
               <img src={offre.photoUrl} alt={offre.photoAlt ?? ''} />
             ) : (

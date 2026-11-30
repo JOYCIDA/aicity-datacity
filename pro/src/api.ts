@@ -52,6 +52,8 @@ export type Offre = {
   photoUrl: string | null;
   photoCredit: string | null;
   photoAlt: string | null;
+  // La modération a refusé la photo : il faut la remplacer ou la retirer avant de renvoyer l'offre.
+  photoRefusee: boolean;
   titreEn: string | null;
   descriptionEn: string | null;
   lieuEn: string | null;
