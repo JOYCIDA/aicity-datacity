@@ -173,17 +173,17 @@ export async function chargerOffresDecouverte(latitude: number, longitude: numbe
   return r.elements;
 }
 
-// Vue « Cette semaine » : le backend trie par date de début, 500 offres par page au plus.
-// On lit les pages jusqu'à dépasser la date limite (5 pages au maximum, par sécurité).
-export async function chargerOffresSemaine(latitude: number, longitude: number, limite: number): Promise<OffreApi[]> {
+// Vue « Cette semaine » : toutes les offres du cercle, 500 par page au plus (5 pages au maximum, par sécurité).
+// Avec une position, le backend les trie par distance et non par date : on lit donc toutes les pages
+// jusqu'au total, et c'est l'écran qui garde les 7 prochains jours.
+export async function chargerOffresSemaine(latitude: number, longitude: number): Promise<OffreApi[]> {
   const toutes: OffreApi[] = [];
   for (let page = 1; page <= 5; page++) {
-    const r = await requete<{ elements: OffreApi[] }>(
+    const r = await requete<{ elements: OffreApi[]; total: number }>(
       `/citoyen/offres?latitude=${latitude}&longitude=${longitude}&rayonM=3000&taille=500&page=${page}&langue=${langue}`,
     );
     toutes.push(...r.elements);
-    const derniere = r.elements[r.elements.length - 1];
-    if (r.elements.length < 500 || !derniere || Date.parse(derniere.debut) > limite) break;
+    if (r.elements.length < 500 || toutes.length >= r.total) break;
   }
   return toutes;
 }
@@ -191,7 +191,8 @@ export async function chargerOffresSemaine(latitude: number, longitude: number, 
 // Ouverture d'une fiche : le backend compte une vue anonyme (statistiques des entreprises dans
 // AiCity Pro). Appel discret : un échec ne bloque jamais l'affichage de la fiche.
 export function signalerVue(offreId: string): void {
-  requete(`/citoyen/offres/${encodeURIComponent(offreId)}?langue=${langue}`).catch(() => {});
+  // Route dédiée (PR #46) : sans corps, réponse 204. L'ancien GET de la fiche comptait aussi la vue.
+  requete(`/citoyen/offres/${encodeURIComponent(offreId)}/vue`, { method: 'POST' }).catch(() => {});
 }
 
 export function recommander(criteres: Criteres): Promise<ReponseRecommandations> {
