@@ -55,7 +55,8 @@ const longueur = (texte: string, min: number, max: number, facultatif = false) =
 const lirePrix = (texte: string) => Number(texte.trim().replace(',', '.'));
 
 // Mêmes règles que le backend (backend/src/schemas/offre.schema.ts).
-function verifier(v: Valeurs, position: Position | null): Erreurs {
+// photoRefusee : adresse de la photo refusée par la modération, qu'on ne peut pas renvoyer telle quelle.
+function verifier(v: Valeurs, position: Position | null, photoRefusee: string | null): Erreurs {
   const e: Erreurs = {};
   if (!v.categorie) e.categorie = 'Choisissez une catégorie.';
   e.titre = longueur(v.titre, 3, 150);
@@ -72,7 +73,9 @@ function verifier(v: Valeurs, position: Position | null): Erreurs {
     if (v.prix.trim() === '') e.prix = 'Indiquez un prix, ou cochez « Offre gratuite ».';
     else if (!/^\d+([.,]\d{1,2})?$/.test(v.prix.trim()) || lirePrix(v.prix) > 999999.99) e.prix = 'Prix invalide (ex. : 8,50).';
   }
-  if (v.photoUrl.trim()) {
+  if (photoRefusee && v.photoUrl.trim() === photoRefusee) {
+    e.photoUrl = 'Cette photo a été refusée par AiCity. Mettez une autre adresse, ou videz le champ pour publier sans photo.';
+  } else if (v.photoUrl.trim()) {
     if (!/^https?:\/\/\S+$/.test(v.photoUrl.trim()) || v.photoUrl.trim().length > 2048) e.photoUrl = 'Adresse d’image invalide (elle commence par https://).';
     // Droit d'auteur et accessibilité : une photo publiée a toujours un crédit et une description.
     e.photoCredit = longueur(v.photoCredit, 1, 200);
@@ -216,7 +219,7 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
   const soumettre = async (ev: FormEvent) => {
     ev.preventDefault();
     setProbleme(null);
-    const e = verifier(v, position);
+    const e = verifier(v, position, offre?.photoRefusee ? offre.photoUrl : null);
     setErreurs(e);
     if (Object.keys(e).length > 0 || !position) {
       allerAuPremier(e);
@@ -421,6 +424,11 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
         </Section>
 
         <Section numero={4} titre="Photo et version anglaise" aide="Facultatif, mais une photo rend l’offre bien plus visible">
+          {offre?.photoRefusee && (
+            <Alerte type="erreur" titre="Photo refusée par AiCity">
+              Remplacez-la par une autre photo dont vous détenez les droits, ou videz l’adresse pour publier l’offre sans photo.
+            </Alerte>
+          )}
           <Champ
             libelle="Adresse de la photo"
             name="photoUrl"
