@@ -256,6 +256,19 @@ export function connecterCitoyen(email: string, motDePasse: string): Promise<{ t
   return requete('/auth/connexion', { method: 'POST', body: JSON.stringify({ email, motDePasse }) });
 }
 
+// Préférences du compte : centres d'intérêt et budget (null = sans limite, 0 = gratuit).
+export type PreferencesApi = { categories: string[]; budgetMax: number | null };
+
+export async function chargerPreferences(): Promise<PreferencesApi> {
+  const r = await requete<{ preferences: PreferencesApi }>('/citoyen/preferences');
+  return { categories: r.preferences.categories, budgetMax: r.preferences.budgetMax };
+}
+
+export async function enregistrerPreferences(p: PreferencesApi): Promise<PreferencesApi> {
+  const r = await requete<{ preferences: PreferencesApi }>('/citoyen/preferences', { method: 'PUT', body: JSON.stringify(p) });
+  return { categories: r.preferences.categories, budgetMax: r.preferences.budgetMax };
+}
+
 // Favoris du compte, du plus récent au plus ancien. disponible : l'offre est encore proposée au public.
 export type FavoriApi = { ajouteLe: string; disponible: boolean; offre: OffreApi };
 

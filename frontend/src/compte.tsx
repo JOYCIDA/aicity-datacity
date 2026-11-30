@@ -3,8 +3,11 @@ import {
   ajouterFavori,
   chargerFavoris,
   CompteCitoyen,
+  chargerPreferences,
   connecterCitoyen,
+  enregistrerPreferences,
   FavoriApi,
+  PreferencesApi,
   retirerFavori,
   definirJetonCompte,
   ErreurApi,
@@ -28,6 +31,9 @@ type EtatCompte = {
   estFavori: (offreId: string) => boolean;
   basculerFavori: (offreId: string) => Promise<void>;
   rechargerFavoris: () => Promise<void>;
+  // Préférences : null sans compte ou tant qu'elles ne sont pas chargées ; vides si jamais enregistrées.
+  preferences: PreferencesApi | null;
+  memoriserPreferences: (p: PreferencesApi) => Promise<void>;
 };
 
 const Contexte = createContext<EtatCompte | null>(null);
@@ -39,6 +45,7 @@ export function CompteProvider({ children }: { children: ReactNode }) {
   const [compte, setCompte] = useState<CompteCitoyen | null>(null);
   const [pret, setPret] = useState(false);
   const [favoris, setFavoris] = useState<FavoriApi[] | null>(null);
+  const [preferences, setPreferences] = useState<PreferencesApi | null>(null);
 
   const ouvrir = useCallback(async (token: string, utilisateur: CompteCitoyen) => {
     if (utilisateur.role !== 'CITOYEN') throw new CompteNonCitoyen();
@@ -52,6 +59,7 @@ export function CompteProvider({ children }: { children: ReactNode }) {
     await effacerJetonCompte();
     setCompte(null);
     setFavoris(null);
+    setPreferences(null);
   }, []);
 
   useEffect(() => {
@@ -101,10 +109,19 @@ export function CompteProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Dès qu'un compte est ouvert, ses favoris sont chargés (le cœur de la fiche en dépend).
+  // Dès qu'un compte est ouvert, ses favoris et ses préférences sont chargés.
   useEffect(() => {
-    if (compte) rechargerFavoris();
+    if (!compte) return;
+    rechargerFavoris();
+    chargerPreferences()
+      .then(setPreferences)
+      .catch(() => {});
   }, [compte, rechargerFavoris]);
+
+  // Enregistre les choix d'une recherche (ou les efface avec des préférences vides).
+  const memoriserPreferences = useCallback(async (p: PreferencesApi) => {
+    setPreferences(await enregistrerPreferences(p));
+  }, []);
 
   const estFavori = useCallback((offreId: string) => !!favoris?.some((f) => f.offre.id === offreId), [favoris]);
 
@@ -139,8 +156,21 @@ export function CompteProvider({ children }: { children: ReactNode }) {
   );
 
   const valeur = useMemo(
-    () => ({ compte, pret, connecter, inscrire, deconnecter, supprimer, favoris, estFavori, basculerFavori, rechargerFavoris }),
-    [compte, pret, connecter, inscrire, deconnecter, supprimer, favoris, estFavori, basculerFavori, rechargerFavoris],
+    () => ({
+      compte,
+      pret,
+      connecter,
+      inscrire,
+      deconnecter,
+      supprimer,
+      favoris,
+      estFavori,
+      basculerFavori,
+      rechargerFavoris,
+      preferences,
+      memoriserPreferences,
+    }),
+    [compte, pret, connecter, inscrire, deconnecter, supprimer, favoris, estFavori, basculerFavori, rechargerFavoris, preferences, memoriserPreferences],
   );
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
