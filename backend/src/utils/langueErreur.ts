@@ -25,6 +25,7 @@ const EXACT: Record<string, string> = {
   'Cette adresse e-mail est déjà utilisée': 'This email address is already in use',
   'Ce numéro SIRET est déjà rattaché à un compte': 'This SIRET number is already linked to an account',
   'Catégorie inconnue': 'Unknown category',
+  'SIRET inconnu ou établissement fermé': 'Unknown SIRET or closed establishment',
   'Cette offre appartient à une autre entreprise': 'This offer belongs to another company',
   'Cette session appartient à un autre jeton': 'This session belongs to another token',
   'Indiquez un prix ou cochez « gratuit »': 'Enter a price or tick “free”',

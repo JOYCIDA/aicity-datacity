@@ -35,7 +35,7 @@ describe('POST /api/auth/inscription', () => {
         role: 'ENTREPRISE',
         email: 'pro@example.com',
         motDePasse: 'motdepasse123',
-        entreprise: { nom: 'Café Lumière', typeActivite: 'Café', adresse: '12 rue de Rivoli, Paris' },
+        entreprise: { nom: 'Café Lumière', typeActivite: 'Café', adresse: '12 rue de Rivoli, Paris', siret: '73282932000074' },
       });
     expect(res.status).toBe(201);
     expect(faux.db.entreprises[0].statut).toBe('EN_ATTENTE');
