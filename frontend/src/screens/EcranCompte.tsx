@@ -1,14 +1,15 @@
-import { useRef, useState, type ComponentRef, type Ref } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { View, Text, TextInput, Pressable, Platform, Share, StyleSheet, type TextInputProps } from 'react-native';
-import { AlertCircle, Download, Eye, EyeOff, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react-native';
+import { AlertCircle, ChevronRight, Download, Eye, EyeOff, Heart, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react-native';
 import { Bouton, Message, Page, useDesign } from '../design';
-import { ErreurApi, mesDonnees } from '../api/client';
+import { ErreurApi, mesDonnees, OffreApi } from '../api/client';
 import { CompteNonCitoyen, useCompte } from '../compte';
-import { useTextes } from '../i18n';
+import { useLangue, useTextes } from '../i18n';
 import { couleurs, espace, polices, rayons } from '../theme';
 
 type Props = {
   onTerminer: () => void; // retour à l'accueil
+  onOuvrir: (offre: OffreApi) => void; // ouvre la fiche d'un favori
 };
 
 type Mode = 'connexion' | 'inscription';
@@ -70,10 +71,17 @@ function Champ({
 }
 
 // Compte facultatif, sur téléphone uniquement : se connecter, créer un compte, ou voir le compte ouvert.
-export default function EcranCompte({ onTerminer }: Props) {
+export default function EcranCompte({ onTerminer, onOuvrir }: Props) {
   const d = useDesign();
   const t = useTextes();
-  const { compte, connecter, inscrire, deconnecter, supprimer } = useCompte();
+  const { compte, connecter, inscrire, deconnecter, supprimer, favoris, basculerFavori, rechargerFavoris } = useCompte();
+  const langue = useLangue();
+  const [erreurFavori, setErreurFavori] = useState<string | null>(null);
+
+  // À chaque ouverture de « Mon compte » : liste à jour, dans la langue choisie.
+  useEffect(() => {
+    if (compte) rechargerFavoris();
+  }, [compte, langue, rechargerFavoris]);
   const [mode, setMode] = useState<Mode>('connexion');
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
@@ -210,7 +218,54 @@ export default function EcranCompte({ onTerminer }: Props) {
           />
         </View>
 
-        <View style={[styles.section, { marginTop: d.px(espace.xxl), padding: d.px(espace.l), gap: d.px(espace.m) }]}>
+        <View style={[styles.section, { marginTop: d.px(espace.xxl), padding: d.px(espace.l), gap: d.px(espace.s) }]}>
+          <Text accessibilityRole="header" style={[d.typo('sousTitre'), styles.texte, { marginBottom: d.px(espace.xs) }]}>
+            {t.favoris.titre}
+            {favoris && favoris.length > 0 ? ` (${favoris.length})` : ''}
+          </Text>
+          {erreurFavori && <Message type="erreur" texte={erreurFavori} />}
+          {favoris && favoris.length === 0 && <Text style={[d.typo('corps'), styles.secondaire]}>{t.favoris.vide}</Text>}
+          {favoris?.map(({ offre, disponible }) => (
+            <View key={offre.id} style={[styles.favori, { minHeight: d.px(56) }]}>
+              <Pressable
+                onPress={() => disponible && onOuvrir(offre)}
+                disabled={!disponible}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.favoris.ouvrirA11y(offre.titre)}, ${offre.lieu}${disponible ? '' : `, ${t.favoris.plusProposee}`}`}
+                accessibilityState={{ disabled: !disponible }}
+                style={({ pressed }) => [styles.favoriOuvrir, { paddingVertical: d.px(espace.s) }, pressed && styles.ongletAppuye]}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text numberOfLines={2} style={[d.typo('corpsFort'), disponible ? styles.texte : styles.secondaire]}>
+                    {offre.titre}
+                  </Text>
+                  <Text numberOfLines={1} style={[d.typo('legende'), styles.secondaire]}>
+                    {disponible ? offre.lieu : `${t.favoris.plusProposee} · ${offre.lieu}`}
+                  </Text>
+                </View>
+                {disponible && <ChevronRight size={d.px(18)} color={couleurs.texteSecondaire} />}
+              </Pressable>
+              <Pressable
+                onPress={async () => {
+                  setErreurFavori(null);
+                  try {
+                    await basculerFavori(offre.id);
+                  } catch {
+                    setErreurFavori(t.favoris.erreur);
+                  }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t.favoris.retirerA11y(offre.titre)}
+                hitSlop={4}
+                style={({ pressed }) => [styles.favoriRetirer, { width: d.px(48), height: d.px(48) }, pressed && styles.ongletAppuye]}
+              >
+                <Heart size={d.px(20)} color={couleurs.erreur} fill={couleurs.erreur} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+
+        <View style={[styles.section, { marginTop: d.px(espace.l), padding: d.px(espace.l), gap: d.px(espace.m) }]}>
           <Text accessibilityRole="header" style={[d.typo('sousTitre'), styles.texte]}>
             {t.compte.mesDonneesTitre}
           </Text>
@@ -441,6 +496,9 @@ const styles = StyleSheet.create({
   envoyerTexte: { color: couleurs.surPrimaire },
   section: { borderRadius: rayons.s, borderWidth: 1, borderColor: couleurs.trait, backgroundColor: '#FFFFFF' },
   sectionDanger: { borderColor: '#F1C9C5' },
+  favori: { flexDirection: 'row', alignItems: 'center', gap: 4, borderTopWidth: 1, borderTopColor: couleurs.trait },
+  favoriOuvrir: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: rayons.s, paddingHorizontal: 4 },
+  favoriRetirer: { alignItems: 'center', justifyContent: 'center', borderRadius: rayons.s },
   secondaireBouton: {
     flexDirection: 'row',
     gap: 8,

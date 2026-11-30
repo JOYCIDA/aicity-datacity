@@ -1,7 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+  ajouterFavori,
+  chargerFavoris,
   CompteCitoyen,
   connecterCitoyen,
+  FavoriApi,
+  retirerFavori,
   definirJetonCompte,
   ErreurApi,
   inscrireCitoyen,
@@ -20,6 +24,10 @@ type EtatCompte = {
   inscrire: (email: string, motDePasse: string) => Promise<void>;
   deconnecter: () => Promise<void>;
   supprimer: (motDePasse: string) => Promise<void>;
+  favoris: FavoriApi[] | null; // null tant qu'ils ne sont pas chargés (ou sans compte)
+  estFavori: (offreId: string) => boolean;
+  basculerFavori: (offreId: string) => Promise<void>;
+  rechargerFavoris: () => Promise<void>;
 };
 
 const Contexte = createContext<EtatCompte | null>(null);
@@ -30,6 +38,7 @@ export class CompteNonCitoyen extends Error {}
 export function CompteProvider({ children }: { children: ReactNode }) {
   const [compte, setCompte] = useState<CompteCitoyen | null>(null);
   const [pret, setPret] = useState(false);
+  const [favoris, setFavoris] = useState<FavoriApi[] | null>(null);
 
   const ouvrir = useCallback(async (token: string, utilisateur: CompteCitoyen) => {
     if (utilisateur.role !== 'CITOYEN') throw new CompteNonCitoyen();
@@ -42,6 +51,7 @@ export function CompteProvider({ children }: { children: ReactNode }) {
     definirJetonCompte(null);
     await effacerJetonCompte();
     setCompte(null);
+    setFavoris(null);
   }, []);
 
   useEffect(() => {
@@ -83,6 +93,42 @@ export function CompteProvider({ children }: { children: ReactNode }) {
     [ouvrir],
   );
 
+  const rechargerFavoris = useCallback(async () => {
+    try {
+      setFavoris(await chargerFavoris());
+    } catch {
+      // Hors ligne : on garde la dernière liste connue.
+    }
+  }, []);
+
+  // Dès qu'un compte est ouvert, ses favoris sont chargés (le cœur de la fiche en dépend).
+  useEffect(() => {
+    if (compte) rechargerFavoris();
+  }, [compte, rechargerFavoris]);
+
+  const estFavori = useCallback((offreId: string) => !!favoris?.some((f) => f.offre.id === offreId), [favoris]);
+
+  // Ajout ou retrait, affiché tout de suite puis confirmé par le backend (annulé en cas d'échec).
+  const basculerFavori = useCallback(
+    async (offreId: string) => {
+      const avant = favoris ?? [];
+      const present = avant.some((f) => f.offre.id === offreId);
+      if (present) {
+        setFavoris(avant.filter((f) => f.offre.id !== offreId));
+        try {
+          await retirerFavori(offreId);
+        } catch (e) {
+          setFavoris(avant);
+          throw e;
+        }
+      } else {
+        const ajout = await ajouterFavori(offreId);
+        setFavoris((liste) => [ajout, ...(liste ?? []).filter((f) => f.offre.id !== offreId)]);
+      }
+    },
+    [favoris],
+  );
+
   // Suppression définitive, puis on ferme le compte sur l'appareil.
   const supprimer = useCallback(
     async (motDePasse: string) => {
@@ -93,8 +139,8 @@ export function CompteProvider({ children }: { children: ReactNode }) {
   );
 
   const valeur = useMemo(
-    () => ({ compte, pret, connecter, inscrire, deconnecter, supprimer }),
-    [compte, pret, connecter, inscrire, deconnecter, supprimer],
+    () => ({ compte, pret, connecter, inscrire, deconnecter, supprimer, favoris, estFavori, basculerFavori, rechargerFavoris }),
+    [compte, pret, connecter, inscrire, deconnecter, supprimer, favoris, estFavori, basculerFavori, rechargerFavoris],
   );
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }
