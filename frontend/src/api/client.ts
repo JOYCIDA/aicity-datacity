@@ -96,6 +96,9 @@ export class ErreurApi extends Error {
 
 // Le jeton reste en mémoire seulement : il disparaît quand l'appli se ferme.
 let jeton: string | null = null;
+// Compte citoyen facultatif (téléphone uniquement) : quand il est ouvert, il remplace la session anonyme.
+let jetonCompte: string | null = null;
+let surCompteExpire: (() => void) | null = null;
 let langue: Langue = 'FR';
 
 // Langue des réponses du backend (explications) et des messages d'erreur.
@@ -110,7 +113,7 @@ async function requete<T>(chemin: string, init: RequestInit = {}): Promise<T> {
       ...init,
       headers: {
         'Content-Type': 'application/json',
-        ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
+        ...((jetonCompte ?? jeton) ? { Authorization: `Bearer ${jetonCompte ?? jeton}` } : {}),
         ...init.headers,
       },
     });
@@ -143,7 +146,17 @@ export async function ouvrirSessionAnonyme(): Promise<void> {
 }
 
 // Ouvre une session si besoin, et la rouvre une fois si le jeton a expiré (401).
+// Avec un compte connecté, c'est lui qui sert ; s'il a expiré, on prévient l'appli et on continue sans compte.
 async function avecSession<T>(appel: () => Promise<T>): Promise<T> {
+  if (jetonCompte) {
+    try {
+      return await appel();
+    } catch (e) {
+      if (!(e instanceof ErreurApi && e.statut === 401)) throw e;
+      jetonCompte = null;
+      surCompteExpire?.();
+    }
+  }
   if (!jeton) await ouvrirSessionAnonyme();
   try {
     return await appel();
@@ -217,4 +230,34 @@ export function recommander(criteres: Criteres): Promise<ReponseRecommandations>
       body: JSON.stringify({ ...criteres, langue }),
     }),
   );
+}
+
+// ——— Compte citoyen facultatif ———
+
+export type CompteCitoyen = { id: string; email: string; role: 'CITOYEN' | 'ENTREPRISE' | 'ADMIN'; langue: Langue };
+
+export function definirJetonCompte(valeur: string | null) {
+  jetonCompte = valeur;
+}
+
+export function quandCompteExpire(rappel: () => void) {
+  surCompteExpire = rappel;
+}
+
+// Mêmes règles que le backend (backend/src/schemas/auth.schema.ts).
+export function inscrireCitoyen(email: string, motDePasse: string): Promise<{ token: string; utilisateur: CompteCitoyen }> {
+  return requete('/auth/inscription', {
+    method: 'POST',
+    body: JSON.stringify({ role: 'CITOYEN', email, motDePasse, langue }),
+  });
+}
+
+export function connecterCitoyen(email: string, motDePasse: string): Promise<{ token: string; utilisateur: CompteCitoyen }> {
+  return requete('/auth/connexion', { method: 'POST', body: JSON.stringify({ email, motDePasse }) });
+}
+
+// Compte du jeton donné (vérifié à l'ouverture de l'appli).
+export async function lireCompte(valeur: string): Promise<CompteCitoyen> {
+  const r = await requete<{ utilisateur: CompteCitoyen }>('/auth/moi', { headers: { Authorization: `Bearer ${valeur}` } });
+  return r.utilisateur;
 }
