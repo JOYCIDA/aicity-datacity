@@ -16,6 +16,7 @@ adminRouter.patch('/entreprises/:id/decision', moderation.deciderEntreprise);
 
 adminRouter.get('/offres', moderation.listerOffres);
 adminRouter.patch('/offres/:id/decision', moderation.deciderOffre);
+adminRouter.patch('/offres/:id/mise-en-avant', moderation.mettreEnAvant);
 adminRouter.get('/journal', moderation.journal);
 
 adminRouter.get('/signalements', signalements.lister);

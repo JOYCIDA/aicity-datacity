@@ -1,0 +1,4 @@
+-- AlterEnum
+ALTER TYPE "MotifSignalement" ADD VALUE 'HORAIRES_ERRONES';
+ALTER TYPE "MotifSignalement" ADD VALUE 'PRIX_ERRONE';
+ALTER TYPE "MotifSignalement" ADD VALUE 'ANNULEE';

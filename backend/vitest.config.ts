@@ -8,6 +8,7 @@ export default defineConfig({
     fileParallelism: false,
     env: {
       NODE_ENV: 'test',
+      SIRET_FOURNISSEUR: 'aucun',
       DATABASE_URL: 'postgresql://aicity:aicity@localhost:5432/aicity',
       JWT_SECRET: 'secret-de-test-uniquement-0123456789abcdef0123456789',
     },

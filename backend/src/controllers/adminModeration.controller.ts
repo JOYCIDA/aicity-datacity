@@ -5,6 +5,7 @@ import {
   journalSchema,
   listeEntreprisesSchema,
   listeOffresModerationSchema,
+  miseEnAvantSchema,
 } from '../schemas/admin.schema.js';
 import * as moderationService from '../services/moderation.service.js';
 
@@ -46,4 +47,9 @@ export const journal: RequestHandler = async (req, res) => {
 export const deciderOffre: RequestHandler<{ id: string }> = async (req, res) => {
   const dto = decisionOffreSchema.parse(req.body);
   res.json({ offre: await moderationService.deciderOffre(req.utilisateur!.id, req.params.id, dto) });
+};
+
+export const mettreEnAvant: RequestHandler<{ id: string }> = async (req, res) => {
+  const dto = miseEnAvantSchema.parse(req.body);
+  res.json({ offre: await moderationService.mettreEnAvant(req.params.id, dto) });
 };

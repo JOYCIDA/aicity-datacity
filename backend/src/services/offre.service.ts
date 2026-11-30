@@ -10,7 +10,7 @@ import type {
 } from '../schemas/offre.schema.js';
 import { type LangueContenu, offreDto, offrePubliqueDto, page, selectionOffre } from '../utils/dto.js';
 import { conflict, forbidden, invalid, notFound } from '../utils/errors.js';
-import { boiteEnglobante } from '../utils/geo.js';
+import { boiteEnglobante, distanceMetres, minutesAPied } from '../utils/geo.js';
 import { entrepriseActive, entrepriseDe } from './entreprise.service.js';
 import { incrementer } from './stats.service.js';
 
@@ -28,6 +28,8 @@ const selectionControle = {
   gratuit: true,
   debut: true,
   fin: true,
+  photoUrl: true,
+  photoRefusee: true,
   entreprise: { select: { utilisateurId: true } },
 } as const satisfies Prisma.OffreSelect;
 
@@ -130,6 +132,12 @@ export async function modifier(utilisateurId: string, offreId: string, dto: Modi
   }
 
   const statut = statutApresModification(avant, dto);
+  // Photo refusée par la modération : on ne renvoie l'offre qu'avec une autre photo (ou sans photo).
+  if (avant.photoRefusee && (dto.photoUrl === undefined || dto.photoUrl === avant.photoUrl)) {
+    throw invalid('La photo a été refusée : remplacez-la ou retirez-la avant de renvoyer l’offre', [
+      { path: ['photoUrl'] },
+    ]);
+  }
   const { categorieCode, ...champs } = dto;
   // Un texte français modifié sans sa version anglaise rend l'ancienne traduction fausse : on
   // l'efface, elle sera retraduite.
@@ -147,6 +155,7 @@ export async function modifier(utilisateurId: string, offreId: string, dto: Modi
         ...traductionsPerimees,
         ...(categorieCode ? { categorieId: await categorieId(categorieCode) } : {}),
         statut,
+        ...(avant.photoRefusee ? { photoRefusee: false } : {}),
         ...(statut === 'EN_ATTENTE' ? { motifRefus: null } : {}),
       },
       select: selectionOffre,
@@ -192,31 +201,82 @@ export function whereVisible(maintenant = new Date()): Prisma.OffreWhereInput {
   };
 }
 
-/** Carte : offres visibles, éventuellement dans une zone (rectangle autour du centre) et une catégorie. */
+/**
+ * Carte : offres visibles, éventuellement autour d'un point et dans une catégorie.
+ * Avec une position : seules les offres à moins de `rayonM` mètres (cercle, pas le rectangle du
+ * préfiltre SQL) sont renvoyées, de la plus proche à la plus lointaine, chacune avec sa distance à
+ * vol d'oiseau (`distanceM`) et son trajet à pied (`trajetMinutes`, RG14). Sans position : tri par date.
+ */
 export async function listerPubliques(q: PaginationDto & Partial<CarteDto>) {
-  const zone =
-    q.latitude !== undefined && q.longitude !== undefined
-      ? boiteEnglobante({ latitude: q.latitude, longitude: q.longitude }, q.rayonM ?? 2000)
-      : null;
-  const where: Prisma.OffreWhereInput = {
+  const langue = q.langue ?? 'FR';
+  const base: Prisma.OffreWhereInput = {
     ...whereVisible(),
-    ...(zone && {
+    ...(q.categorie && { categorie: { code: { in: q.categorie } } }),
+  };
+
+  if (q.latitude === undefined || q.longitude === undefined) {
+    const [offres, total] = await prisma.$transaction([
+      prisma.offre.findMany({
+        where: base,
+        select: selectionOffre,
+        orderBy: { debut: 'asc' },
+        skip: (q.page - 1) * q.taille,
+        take: q.taille,
+      }),
+      prisma.offre.count({ where: base }),
+    ]);
+    return page(offres.map((o) => offrePubliqueDto(o, langue)), total, q);
+  }
+
+  const centre = { latitude: q.latitude, longitude: q.longitude };
+  const rayonM = q.rayonM ?? 2000;
+  const zone = boiteEnglobante(centre, rayonM);
+  // Étape légère : on ne lit que les coordonnées des offres du rectangle, puis on garde celles du cercle.
+  const candidates = await prisma.offre.findMany({
+    where: {
+      ...base,
       latitude: { gte: zone.latMin, lte: zone.latMax },
       longitude: { gte: zone.lonMin, lte: zone.lonMax },
-    }),
-    ...(q.categorie && { categorie: { code: q.categorie } }),
-  };
-  const [offres, total] = await prisma.$transaction([
-    prisma.offre.findMany({
-      where,
-      select: selectionOffre,
-      orderBy: { debut: 'asc' },
-      skip: (q.page - 1) * q.taille,
-      take: q.taille,
-    }),
-    prisma.offre.count({ where }),
+    },
+    select: { id: true, latitude: true, longitude: true },
+  });
+  const proches = candidates
+    .map((o) => ({ id: o.id, distance: distanceMetres(centre, o) }))
+    .filter((o) => o.distance <= rayonM)
+    .sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
+
+  // Étape complète : seulement la page demandée.
+  const choisies = proches.slice((q.page - 1) * q.taille, q.page * q.taille);
+  const offres = await prisma.offre.findMany({
+    where: { id: { in: choisies.map((o) => o.id) } },
+    select: selectionOffre,
+  });
+  const parId = new Map(offres.map((o) => [o.id, o]));
+  const elements = choisies.flatMap(({ id, distance }) => {
+    const offre = parId.get(id);
+    if (!offre) return []; // retirée entre les deux lectures
+    return [
+      { ...offrePubliqueDto(offre, langue), distanceM: Math.round(distance), trajetMinutes: minutesAPied(distance) },
+    ];
+  });
+  return page(elements, proches.length, q);
+}
+
+/**
+ * Compte une vue anonyme sans renvoyer la fiche (RG19 : total de l'offre + compteur du jour).
+ * 404 si l'offre n'est pas visible : on ne compte rien pour une offre cachée.
+ */
+export async function enregistrerVue(offreId: string) {
+  const maintenant = new Date();
+  const visible = await prisma.offre.findFirst({
+    where: { id: offreId, ...whereVisible(maintenant) },
+    select: { id: true },
+  });
+  if (!visible) throw notFound('Offre introuvable');
+  await prisma.$transaction([
+    prisma.offre.update({ where: { id: offreId }, data: { vues: { increment: 1 } }, select: { id: true } }),
+    incrementer(offreId, 'vues', maintenant),
   ]);
-  return page(offres.map((o) => offrePubliqueDto(o, q.langue ?? 'FR')), total, q);
 }
 
 /** Fiche publique (UC8) : 404 si l'offre n'est pas visible ; chaque lecture compte une vue. */

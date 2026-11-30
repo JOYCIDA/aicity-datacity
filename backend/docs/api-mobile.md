@@ -41,7 +41,9 @@ Authorization: Bearer <jeton anonyme, CITOYEN ou de session borne>
 { "offreId": "<uuid>", "motif": "OFFRE_EXPIREE", "commentaire": "Fermé depuis hier" }
 ```
 
-`motif` : `INFORMATION_ERRONEE`, `OFFRE_EXPIREE`, `LIEU_INCORRECT`, `CONTENU_INAPPROPRIE` ou `AUTRE`.
+`motif` : `HORAIRES_ERRONES`, `PRIX_ERRONE`, `LIEU_INCORRECT`, `ANNULEE`, `OFFRE_EXPIREE`, `INFORMATION_ERRONEE`,
+`CONTENU_INAPPROPRIE` ou `AUTRE`. Correspondance avec l'écran de signalement : horaires → `HORAIRES_ERRONES`,
+prix → `PRIX_ERRONE`, lieu → `LIEU_INCORRECT`, annulée → `ANNULEE`, autre → `AUTRE`.
 `commentaire` facultatif, 500 caractères maximum. `201` → `{ "signalement": { "id", "creeLe" } }`.
 `404` si l'offre n'est pas visible. Aucune identité n'est enregistrée avec le signalement.
 Limite : 20 signalements par adresse IP et par heure (réglable, `SIGNALEMENTS_MAX`).
@@ -78,3 +80,51 @@ alternatif pour les lecteurs d'écran). Les deux derniers peuvent être `null` :
 Une offre n'est proposée que si trajet à pied + durée ≤ temps libre. Les offres importées dont la source ne donne pas
 de durée prennent la durée par défaut de leur catégorie (15 à 20 min). Le choix « 30 min » donne donc des résultats
 dans un rayon d'environ 10 minutes de marche.
+
+## 7. Offres autour d'un point : distance et trajet
+
+```http
+GET /api/citoyen/offres?latitude=48.8566&longitude=2.3522&rayonM=2000&taille=100&page=1&categorie=culture&langue=fr
+```
+
+Avec `latitude` et `longitude`, la réponse ne contient que les offres à moins de `rayonM` mètres (cercle exact),
+**de la plus proche à la plus lointaine**. Chaque élément porte en plus :
+- `distanceM` : distance à vol d'oiseau, en mètres ;
+- `trajetMinutes` : trajet à pied (RG14 : détour de 30 %, 5 km/h), même règle que les recommandations.
+
+`total` est le nombre d'offres du cercle. Sans position, les offres sont triées par date et ces deux champs sont absents.
+Le frontend n'a donc plus à recalculer distance ni trajet.
+
+## 8. Compter une vue
+
+```http
+POST /api/citoyen/offres/<id>/vue
+```
+
+Sans corps ni jeton. `204` : vue comptée (total de l'offre et compteur du jour, anonymes). `404` si l'offre n'est pas visible.
+Limite : 1000 vues par adresse IP et par 15 minutes (réglable, `VUES_MAX`).
+`GET /api/citoyen/offres/<id>` compte encore une vue, par compatibilité : à remplacer par cette route.
+
+## 9. Accueil : `GET /api/citoyen/decouvertes`
+
+Paramètres facultatifs : `latitude` + `longitude` (ensemble), `rayonM` (100–20000, défaut 2000), `taille` (1–30, défaut 10), `langue`.
+
+```json
+{ "misEnAvant": [...], "nouveautes": [...], "gratuites": [...], "proches": [...] }
+```
+
+- `misEnAvant` : offres sponsorisées (décision de l'administration, éventuellement limitée dans le temps). Chaque offre publique porte aussi `misEnAvant: true|false` pour afficher « Sponsorisé ».
+- `nouveautes` : les plus récemment ajoutées ; `gratuites` ; `proches` (vide sans position, triées par distance).
+- Avec position, seules les offres du cercle sont retenues et chaque offre a `distanceM` et `trajetMinutes`.
+
+## 10. Écran des catégories : `GET /api/citoyen/offres/synthese`
+
+Mêmes paramètres de position. Renvoie `{ total, categories: [{ code, libelleFr, libelleEn, picto, nombre, gratuites, prixMoyen, proches }] }` (`proches` = offres à moins de 500 m, `prixMoyen` = null si aucune offre payante). Remplace le calcul fait côté application.
+
+## 11. Plusieurs catégories
+
+`GET /api/citoyen/offres?categorie=culture,sport` : une ou plusieurs catégories séparées par des virgules.
+
+## 12. Messages d'erreur en anglais
+
+Envoyer `Accept-Language: en` (ou `?langue=EN`) : `erreur.message` est traduit ; `erreur.code` ne change pas. Sans l'en-tête, le français.

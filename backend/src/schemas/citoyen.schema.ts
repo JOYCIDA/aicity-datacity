@@ -51,7 +51,12 @@ export const carteSchema = paginationSchema
     latitude: z.coerce.number().min(-90).max(90).optional(),
     longitude: z.coerce.number().min(-180).max(180).optional(),
     rayonM: z.coerce.number().int().min(100).max(20_000).default(2000),
-    categorie: z.enum(CODES_CATEGORIES).optional(),
+    /** Une ou plusieurs catégories séparées par des virgules : `categorie=MUSIQUE,CINEMA`. */
+    categorie: z
+      .string()
+      .transform((v) => v.split(',').map((c) => c.trim()).filter(Boolean))
+      .pipe(z.array(z.enum(CODES_CATEGORIES)).min(1).max(CODES_CATEGORIES.length))
+      .optional(),
     langue: langueRequete,
   })
   .refine((q) => (q.latitude === undefined) === (q.longitude === undefined), {
@@ -84,3 +89,18 @@ export type RecommandationDto = z.infer<typeof criteres> & {
   langue: z.infer<typeof langue>;
 };
 export type CarteDto = z.infer<typeof carteSchema>;
+
+/** Découvertes et synthèse : position facultative (sans position, aucune distance). */
+export const decouvertesSchema = z
+  .object({
+    latitude: z.coerce.number().min(-90).max(90).optional(),
+    longitude: z.coerce.number().min(-180).max(180).optional(),
+    rayonM: z.coerce.number().int().min(100).max(20_000).default(2000),
+    taille: z.coerce.number().int().min(1).max(30).default(10),
+    langue: langueRequete,
+  })
+  .refine((q) => (q.latitude === undefined) === (q.longitude === undefined), {
+    message: 'latitude et longitude vont ensemble',
+    path: ['longitude'],
+  });
+export type DecouvertesDto = z.infer<typeof decouvertesSchema>;

@@ -6,9 +6,10 @@ import type {
   JournalDto,
   ListeEntreprisesDto,
   ListeOffresModerationDto,
+  MiseEnAvantDto,
 } from '../schemas/admin.schema.js';
 import { entrepriseDto, offreDto, page, selectionEntreprise, selectionOffre } from '../utils/dto.js';
-import { conflict, notFound } from '../utils/errors.js';
+import { conflict, invalid, notFound } from '../utils/errors.js';
 import { cheminAbsolu } from './entreprise.service.js';
 
 // Cycle de vie d'un compte entreprise : décision → (statut attendu, nouveau statut).
@@ -126,9 +127,17 @@ export async function journal(q: JournalDto) {
 /** UC17/UC18 : valide ou refuse une offre EN_ATTENTE (409 si elle a déjà été traitée). */
 export async function deciderOffre(adminId: string, id: string, dto: DecisionOffreDto) {
   return prisma.$transaction(async (tx) => {
+    if (dto.photo) {
+      const cible = await tx.offre.findUnique({ where: { id }, select: { photoUrl: true } });
+      if (cible && !cible.photoUrl) throw invalid('Cette offre n’a pas de photo à refuser', [{ path: ['photo'] }]);
+    }
     const { count } = await tx.offre.updateMany({
       where: { id, statut: 'EN_ATTENTE' },
-      data: { statut: dto.decision, motifRefus: dto.decision === 'REFUSE' ? dto.motif : null },
+      data: {
+        statut: dto.decision,
+        motifRefus: dto.decision === 'REFUSE' ? dto.motif : null,
+        photoRefusee: dto.decision === 'REFUSE' && dto.photo === true,
+      },
     });
     if (count === 0) {
       const existe = await tx.offre.findUnique({ where: { id }, select: { statut: true } });
@@ -140,4 +149,14 @@ export async function deciderOffre(adminId: string, id: string, dto: DecisionOff
     });
     return offreDto(await tx.offre.findUniqueOrThrow({ where: { id }, select: selectionOffre }));
   });
+}
+
+/** Active ou retire la mise en avant d'une offre ; retirée, la date de fin est effacée. */
+export async function mettreEnAvant(id: string, dto: MiseEnAvantDto) {
+  const { count } = await prisma.offre.updateMany({
+    where: { id },
+    data: { misEnAvant: dto.misEnAvant, misEnAvantJusqu: dto.misEnAvant ? (dto.jusqu ?? null) : null },
+  });
+  if (count === 0) throw notFound('Offre introuvable');
+  return offreDto(await prisma.offre.findUniqueOrThrow({ where: { id }, select: selectionOffre }));
 }

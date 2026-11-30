@@ -125,6 +125,14 @@ describe.skipIf(!baseDisponible)('mobile sans compte', () => {
       expect(Object.keys(ligne).sort()).toEqual(['commentaire', 'creeLe', 'id', 'motif', 'offreId', 'traite']);
     });
 
+    it.each(['HORAIRES_ERRONES', 'PRIX_ERRONE', 'ANNULEE'])('accepte le motif %s', async (motif) => {
+      const { jeton } = await ouvrirAnonyme();
+      const res = await request(app).post('/api/citoyen/signalement').set(bearer(jeton)).send({ ...signalement(), motif });
+      expect(res.status).toBe(201);
+      const ligne = await prismaTest.signalement.findUniqueOrThrow({ where: { id: res.body.signalement.id } });
+      expect(ligne.motif).toBe(motif);
+    });
+
     it('accepte aussi un compte CITOYEN', async () => {
       const u = await prismaTest.utilisateur.create({
         data: { email: 'signal@aicity.test', motDePasseHash: 'x', role: 'CITOYEN' },

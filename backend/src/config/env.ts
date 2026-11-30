@@ -35,6 +35,8 @@ const schema = z.object({
   SESSIONS_ANONYMES_MAX: z.coerce.number().int().min(1).default(300),
   // Signalements d'offres par IP et par heure.
   SIGNALEMENTS_MAX: z.coerce.number().int().min(1).default(20),
+  // Vues d'offres comptées par IP et par fenêtre de 15 minutes (une par fiche ouverte ; large pour une IP partagée).
+  VUES_MAX: z.coerce.number().int().min(1).default(1000),
   // Nombre de proxys de confiance devant l'API (0 : aucun). Derrière Nginx, mettre 1 : sans cela,
   // tous les visiteurs auraient l'adresse de Nginx et partageraient la même limite.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
@@ -47,6 +49,10 @@ const schema = z.object({
   DEEPL_API_URL: z.string().optional(),
   // Plafond de caractères envoyés au traducteur par exécution (quota mensuel du fournisseur).
   TRADUCTION_MAX_CARACTERES: z.coerce.number().int().min(0).default(100_000),
+  // --- Contrôle du SIRET des entreprises (annuaire public, sans clé) ---
+  // 'aucun' : le numéro est seulement contrôlé (14 chiffres, clé de Luhn), jamais vérifié en ligne.
+  SIRET_FOURNISSEUR: z.enum(['aucun', 'annuaire']).default('annuaire'),
+  SIRET_API_URL: z.string().default('https://recherche-entreprises.api.gouv.fr'),
   // Par défaut : « Événements de GPSO publiés sur Open Agenda » (Grand Paris Seine Ouest).
   DATAGOUV_DATASET: z.string().default('5de6fab49ce2e726bfb62c09'),
   DATAGOUV_RESSOURCE: z.string().default('f3e3c20e-4f57-4647-8185-83ade400b490'),
