@@ -56,8 +56,9 @@ const longueur = (texte: string, min: number, max: number, facultatif = false) =
 const lirePrix = (texte: string) => Number(texte.trim().replace(',', '.'));
 
 // Mêmes règles que le backend (backend/src/schemas/offre.schema.ts).
-// photos : celles du formulaire ; une photo refusée par la modération doit être retirée.
-function verifier(v: Valeurs, position: Position | null, photos: PhotoFormulaire[]): Erreurs {
+// photos : celles du formulaire. Photo refusée par la modération : au moins une des photos
+// d'origine doit être retirée (avec plusieurs photos, le motif du refus dit laquelle).
+function verifier(v: Valeurs, position: Position | null, photos: PhotoFormulaire[], refusAReprendre: boolean): Erreurs {
   const e: Erreurs = {};
   if (!v.categorie) e.categorie = 'Choisissez une catégorie.';
   e.titre = longueur(v.titre, 3, 150);
@@ -74,8 +75,10 @@ function verifier(v: Valeurs, position: Position | null, photos: PhotoFormulaire
     if (v.prix.trim() === '') e.prix = 'Indiquez un prix, ou cochez « Offre gratuite ».';
     else if (!/^\d+([.,]\d{1,2})?$/.test(v.prix.trim()) || lirePrix(v.prix) > 999999.99) e.prix = 'Prix invalide (ex. : 8,50).';
   }
-  if (photos.some((p) => p.refusee)) {
-    e.photos = 'La photo marquée « Refusée » doit être retirée : remplacez-la par une autre, ou publiez sans photo.';
+  if (refusAReprendre) {
+    e.photos = photos.some((p) => p.refusee)
+      ? 'La photo marquée « Refusée » doit être retirée : remplacez-la par une autre, ou publiez sans photo.'
+      : 'Retirez la photo refusée, indiquée dans le motif du refus.';
   }
   if (photos.length > 0) {
     // Droit d'auteur et accessibilité : une photo publiée a toujours un crédit et une description.
@@ -170,11 +173,11 @@ function photosDepuis(offre: Offre | undefined): PhotoFormulaire[] {
   const envoyees = offre.photos ?? [];
   const liste: PhotoFormulaire[] = [];
   if (offre.photoUrl && !envoyees.some((p) => p.url === offre.photoUrl)) {
-    liste.push({ cle: 'externe', url: offre.photoUrl, type: 'externe', refusee: offre.photoRefusee });
+    liste.push({ cle: 'externe', url: offre.photoUrl, type: 'externe' });
   }
-  for (const p of envoyees) {
-    liste.push({ cle: p.id, url: p.url, type: 'envoyee', id: p.id, refusee: offre.photoRefusee && p.url === offre.photoUrl });
-  }
+  for (const p of envoyees) liste.push({ cle: p.id, url: p.url, type: 'envoyee', id: p.id });
+  // Une seule photo : c'est forcément elle qui est refusée. Sinon, le motif du refus la désigne.
+  if (offre.photoRefusee && liste.length === 1) liste[0].refusee = true;
   return liste;
 }
 
@@ -238,7 +241,10 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
   const soumettre = async (ev: FormEvent) => {
     ev.preventDefault();
     setProbleme(null);
-    const e = verifier(v, position, photos);
+    // Refus de photo : tant qu'aucune photo d'origine n'est retirée, le refus n'est pas traité.
+    const origine = photosDepuis(offre);
+    const refusAReprendre = !!offre?.photoRefusee && origine.length > 0 && origine.every((o) => photos.some((p) => p.cle === o.cle));
+    const e = verifier(v, position, photos, refusAReprendre);
     setErreurs(e);
     if (Object.keys(e).length > 0 || !position) {
       allerAuPremier(e);
@@ -463,8 +469,9 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
         <Section numero={4} titre="Photos et version anglaise" aide="Facultatif, mais une photo rend l’offre bien plus visible">
           {offre?.photoRefusee && (
             <Alerte type="erreur" titre="Photo refusée par AiCity">
-              Retirez la photo marquée « Refusée » et remplacez-la par une autre dont vous détenez les droits, ou publiez
-              l’offre sans photo.
+              {photos.length > 1 || (offre.photos?.length ?? 0) > 1
+                ? 'Le motif du refus indique la photo en cause (numérotée dans l’ordre ci-dessous). Retirez-la, puis remplacez-la si vous le souhaitez.'
+                : 'Retirez la photo marquée « Refusée » et remplacez-la par une autre dont vous détenez les droits, ou publiez l’offre sans photo.'}
             </Alerte>
           )}
           <ChoixPhotos photos={photos} onChange={changerPhotos} erreur={erreurs.photos} />
