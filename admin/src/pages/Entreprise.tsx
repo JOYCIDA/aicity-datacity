@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, BadgeCheck, CircleAlert, Download, ExternalLink, FileText, FileX2, X } from 'lucide-react';
-import { admin, ErreurApi, type DecisionEntreprise, type Entreprise as TEntreprise } from '../../api';
-import { Alerte } from '../../composants/Alerte';
-import { ZoneTexte } from '../../composants/ZoneTexte';
-import { formaterDateHeure } from '../../format';
-import { formaterSiret } from '../../siret';
-import { LIBELLES_STATUT } from '../MonCompte';
+import { admin, ErreurApi, type DecisionEntreprise, type Entreprise as TEntreprise } from '../api';
+import { Alerte } from '../composants/Alerte';
+import { ZoneTexte } from '../composants/ZoneTexte';
+import { formaterDateHeure } from '../format';
+import { formaterSiret } from '../siret';
+import { LIBELLES_STATUT } from '../format';
 import { ONGLETS_ENTREPRISES } from './Entreprises';
 
 // Ce que l'administrateur peut décider selon le statut du compte (mêmes transitions que le backend).
@@ -190,7 +190,7 @@ export default function Entreprise() {
 
   const retour = (
     <Link
-      to={entreprise && entreprise.statut !== 'EN_ATTENTE' ? `/admin/entreprises?statut=${entreprise.statut}` : '/admin/entreprises'}
+      to={entreprise && entreprise.statut !== 'EN_ATTENTE' ? `/entreprises?statut=${entreprise.statut}` : '/entreprises'}
       className="lien-discret lien-retour"
     >
       <ArrowLeft size={16} aria-hidden="true" />

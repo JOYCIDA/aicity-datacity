@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Building2, ChevronLeft, ChevronRight, Tag } from 'lucide-react';
-import { admin, ErreurApi, type DecisionEntreprise, type EntreeJournal, type Page } from '../../api';
-import { Alerte } from '../../composants/Alerte';
-import { formaterDateHeure } from '../../format';
+import { admin, ErreurApi, type DecisionEntreprise, type EntreeJournal, type Page } from '../api';
+import { Alerte } from '../composants/Alerte';
+import { formaterDateHeure } from '../format';
 
 const TAILLE = 30;
 
@@ -41,7 +41,7 @@ function Cible({ entree }: { entree: EntreeJournal }) {
       <span className="journal-cible">
         <Building2 size={16} aria-hidden="true" />
         <span className="lecteur-ecran">Entreprise : </span>
-        <Link to={`/admin/entreprises/${entree.entreprise.id}`} className="lien-offre t-corps-fort">
+        <Link to={`/entreprises/${entree.entreprise.id}`} className="lien-offre t-corps-fort">
           {entree.entreprise.nom}
         </Link>
       </span>

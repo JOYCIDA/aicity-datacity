@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building2, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Megaphone, Tag } from 'lucide-react';
-import { admin, ErreurApi, type Offre, type Page, type StatutOffre } from '../../api';
-import { Alerte } from '../../composants/Alerte';
-import { ZoneTexte } from '../../composants/ZoneTexte';
-import { ICONES_CATEGORIE } from '../../categories';
-import { formaterDate, formaterDateHeure, formaterPrix, LIBELLES_STATUT_OFFRE } from '../../format';
+import { admin, ErreurApi, type Offre, type Page, type StatutOffre } from '../api';
+import { Alerte } from '../composants/Alerte';
+import { ZoneTexte } from '../composants/ZoneTexte';
+import { ICONES_CATEGORIE } from '../categories';
+import { formaterDate, formaterDateHeure, formaterPrix, LIBELLES_STATUT_OFFRE } from '../format';
 
 const TAILLE = 20;
 

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BadgeCheck, ChevronLeft, ChevronRight, CircleAlert, FileCheck2, FileX2 } from 'lucide-react';
-import { admin, ErreurApi, type Entreprise, type Page, type StatutCompte } from '../../api';
-import { Alerte } from '../../composants/Alerte';
-import { formaterDate } from '../../format';
-import { formaterSiret } from '../../siret';
+import { admin, ErreurApi, type Entreprise, type Page, type StatutCompte } from '../api';
+import { Alerte } from '../composants/Alerte';
+import { formaterDate } from '../format';
+import { formaterSiret } from '../siret';
 
 const TAILLE = 20;
 
@@ -133,7 +133,7 @@ export default function Entreprises() {
               {resultat.elements.map((e) => (
                 <tr key={e.id}>
                   <td data-libelle="Établissement">
-                    <Link to={`/admin/entreprises/${e.id}`} className="lien-offre t-corps-fort">
+                    <Link to={`/entreprises/${e.id}`} className="lien-offre t-corps-fort">
                       {e.nom}
                     </Link>
                     <p className="t-legende secondaire">
@@ -167,7 +167,7 @@ export default function Entreprises() {
                   </td>
                   <td className="cellule-actions">
                     <Link
-                      to={`/admin/entreprises/${e.id}`}
+                      to={`/entreprises/${e.id}`}
                       className={`bouton bouton-petit ${statut === 'EN_ATTENTE' ? 'bouton-primaire' : 'bouton-secondaire'}`}
                       aria-label={`${statut === 'EN_ATTENTE' ? 'Examiner' : 'Voir'} ${e.nom}`}
                     >
