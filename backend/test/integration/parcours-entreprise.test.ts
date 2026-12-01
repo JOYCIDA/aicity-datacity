@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { baseDisponible, preparerBase, prismaTest as prisma } from '../helpers/base-reelle.js';
+import { siretDeTest } from '../helpers/siret.js';
 
 const dossierUploads = mkdtempSync(path.join(tmpdir(), 'aicity-uploads-'));
 process.env.UPLOAD_DIR = dossierUploads;
@@ -20,6 +21,7 @@ const app = createApp();
 const PDF = Buffer.from('%PDF-1.4\n% justificatif de test\n');
 const auth = (jeton: string) => ({ Authorization: `Bearer ${jeton}` });
 
+let compteurSiret = 0;
 async function inscrireEntreprise(email: string, nom: string) {
   const res = await request(app)
     .post('/api/auth/inscription')
@@ -27,7 +29,7 @@ async function inscrireEntreprise(email: string, nom: string) {
       role: 'ENTREPRISE',
       email,
       motDePasse: 'motdepasse123',
-      entreprise: { nom, typeActivite: 'Restaurant', adresse: '1 place de la Bastille, Paris' },
+      entreprise: { nom, typeActivite: 'Restaurant', adresse: '1 place de la Bastille, Paris', siret: siretDeTest(++compteurSiret) },
     });
   expect(res.status).toBe(201);
   return res.body.token as string;

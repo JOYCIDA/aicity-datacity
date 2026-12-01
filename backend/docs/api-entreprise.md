@@ -1,10 +1,16 @@
 # API entreprise : SIRET, photos refusées, mise en avant
 
-## SIRET
+## SIRET (obligatoire à l'inscription)
 
-- Inscription (`POST /api/auth/inscription`, rôle `ENTREPRISE`) : champ facultatif `entreprise.siret` (14 chiffres, espaces acceptés, clé de Luhn contrôlée → 422 sinon). 409 si le numéro appartient déjà à un compte.
-- Profil (`PATCH /api/entreprise/profil`) : même champ ; renvoyer le numéro relance la vérification.
-- Le profil expose `siret`, `siretVerifie` et `siretNomOfficiel`. La vérification interroge l'annuaire public « Recherche d'entreprises » (sans clé) ; elle est **indicative** : l'administrateur compare le nom officiel et valide le compte. Annuaire indisponible → `siretVerifie: false`, sans erreur. `SIRET_FOURNISSEUR=aucun` la désactive.
+Vérification en deux temps : le SIRET à l'inscription (automatique), puis le justificatif (Kbis, pièce d'identité) envoyé après la création du compte et validé par l'administrateur.
+
+- Inscription (`POST /api/auth/inscription`, rôle `ENTREPRISE`) : `entreprise.siret` est **obligatoire** (14 chiffres, espaces acceptés).
+  - 422 : format ou clé de Luhn invalide, ou numéro **inconnu de l'annuaire / établissement fermé** (`SIRET inconnu ou établissement fermé`, `details[0].path = ['entreprise','siret']`).
+  - 409 : numéro déjà rattaché à un compte.
+  - Annuaire indisponible (panne, délai de 4 s dépassé) ou `SIRET_FOURNISSEUR=aucun` : l'inscription passe, `siretVerifie` reste `false` et l'administrateur tranche avec le justificatif.
+- Profil (`PATCH /api/entreprise/profil`) : même contrôle si `siret` est envoyé ; renvoyer le même numéro relance la vérification.
+- Le profil expose `siret`, `siretVerifie` et `siretNomOfficiel` (nom officiel, à comparer au nom saisi). Source : API publique « Recherche d'entreprises », sans clé.
+- Les comptes créés avant ce changement peuvent ne pas avoir de SIRET (colonne facultative en base).
 
 ## Photo refusée
 

@@ -25,6 +25,9 @@ export function creerFauxPrisma() {
   return {
     utilisateurs,
     entreprises,
+    entreprise: {
+      findUnique: async ({ where }: Ligne) => entreprises.find((x) => x.siret === where.siret) ?? null,
+    },
     utilisateur: {
       findUnique: async ({ where, select }: Ligne) => {
         const u = utilisateurs.find((x) => (where.id ? x.id === where.id : x.email === where.email));

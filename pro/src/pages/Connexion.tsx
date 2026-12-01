@@ -24,6 +24,7 @@ export default function Connexion() {
   const [probleme, setProbleme] = useState<Probleme | null>(null);
 
   if (utilisateur?.role === 'ENTREPRISE') return <Navigate to={destination(parametres.get('redirect'))} replace />;
+  if (utilisateur?.role === 'ADMIN') return <Navigate to="/admin" replace />;
 
   const envoyer = async (e: FormEvent) => {
     e.preventDefault();
@@ -35,14 +36,17 @@ export default function Connexion() {
     setEnCours(true);
     try {
       const { token, utilisateur: compte } = await api.connexion(email, motDePasse);
-      // Espace réservé aux entreprises : on ne garde pas la session d'un autre type de compte.
-      if (compte.role !== 'ENTREPRISE') {
+      // Espace réservé aux entreprises et à l'administration : pas de session pour un compte citoyen.
+      if (compte.role === 'CITOYEN') {
         jeton.effacer();
         setProbleme({ type: 'alerte', texte: 'Ce compte n’est pas un compte entreprise.' });
         return;
       }
       await ouvrirSession(token);
-      navigate(destination(parametres.get('redirect')), { replace: true });
+      const demande = destination(parametres.get('redirect'));
+      // Administrateur : son espace, ou la page /admin demandée avant la connexion.
+      if (compte.role === 'ADMIN') navigate(demande.startsWith('/admin') ? demande : '/admin', { replace: true });
+      else navigate(demande.startsWith('/admin') ? '/' : demande, { replace: true });
     } catch (err) {
       const texte =
         err instanceof ErreurApi && err.statut === 401

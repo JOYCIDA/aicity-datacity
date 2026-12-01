@@ -1,14 +1,23 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { CircleUserRound, LayoutDashboard, LogOut, Tag, type LucideIcon } from 'lucide-react';
+import { Building2, CircleUserRound, Flag, LayoutDashboard, LogOut, ScrollText, ShieldCheck, Tag, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Logo } from './Logo';
 import { PiedDePage } from './PiedDePage';
 
+type Entree = { chemin: string; libelle: string; icone: LucideIcon; exact?: boolean };
+
 // Seules les pages déjà construites figurent dans le menu : jamais de lien vers une page vide.
-const MENU: { chemin: string; libelle: string; icone: LucideIcon }[] = [
-  { chemin: '/', libelle: 'Tableau de bord', icone: LayoutDashboard },
+const MENU: Entree[] = [
+  { chemin: '/', libelle: 'Tableau de bord', icone: LayoutDashboard, exact: true },
   { chemin: '/offres', libelle: 'Mes offres', icone: Tag },
   { chemin: '/compte', libelle: 'Mon compte', icone: CircleUserRound },
+];
+
+const MENU_ADMIN: Entree[] = [
+  { chemin: '/admin/entreprises', libelle: 'Entreprises', icone: Building2 },
+  { chemin: '/admin/offres', libelle: 'Offres', icone: ShieldCheck },
+  { chemin: '/admin/signalements', libelle: 'Signalements', icone: Flag },
+  { chemin: '/admin/journal', libelle: 'Journal', icone: ScrollText },
 ];
 
 // Initiales affichées dans la pastille de l'entreprise (« Musée Exemple » → « ME »).
@@ -22,8 +31,17 @@ function initiales(nom: string) {
 }
 
 export function EspacePro() {
+  const { utilisateur } = useAuth();
+  return <Espace menu={MENU} espace="Pro" nom={utilisateur?.entreprise?.nom ?? utilisateur?.email ?? ''} />;
+}
+
+// Même mise en page que l'espace entreprise, avec le menu de l'administration.
+export function EspaceAdmin() {
+  return <Espace menu={MENU_ADMIN} espace="Admin" nom="Administration" />;
+}
+
+function Espace({ menu, espace, nom }: { menu: Entree[]; espace: 'Pro' | 'Admin'; nom: string }) {
   const { utilisateur, fermerSession } = useAuth();
-  const nom = utilisateur?.entreprise?.nom ?? utilisateur?.email ?? '';
 
   return (
     <div className="espace">
@@ -32,13 +50,13 @@ export function EspacePro() {
       </a>
       <aside className="barre">
         <div className="barre-logo">
-          <Logo />
+          <Logo espace={espace} />
         </div>
         <nav aria-label="Navigation principale">
           <ul className="menu">
-            {MENU.map(({ chemin, libelle, icone: Icone }) => (
+            {menu.map(({ chemin, libelle, icone: Icone, exact }) => (
               <li key={chemin}>
-                <NavLink to={chemin} end={chemin === '/'} className="menu-lien">
+                <NavLink to={chemin} end={exact} className="menu-lien">
                   <Icone size={20} aria-hidden="true" />
                   {libelle}
                 </NavLink>

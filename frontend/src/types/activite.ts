@@ -9,6 +9,7 @@ export type Activite = {
   photo_credit: string | null; // à afficher sous la photo (droit d'auteur)
   photo_alt: string | null; // description lue par les lecteurs d'écran
   non_traduit: boolean; // anglais demandé mais contenu resté en français : on l'indique
+  sponsorise: boolean; // offre mise en avant (publicité) : mention « Sponsorisé » obligatoire
   lieu: string;
   adresse: string | null;
   lat: number;

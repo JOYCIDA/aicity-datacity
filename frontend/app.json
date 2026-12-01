@@ -29,7 +29,12 @@
           "locationWhenInUsePermission": "AiCity utilise ta position pour te proposer des activités près de toi. Elle n'est jamais enregistrée."
         }
       ],
+<<<<<<< HEAD
       "expo-status-bar"
+=======
+      "expo-status-bar",
+      "expo-secure-store"
+>>>>>>> f1fe32b20e9d6a2ad698d8fe20da901d83094891
     ]
   }
 }

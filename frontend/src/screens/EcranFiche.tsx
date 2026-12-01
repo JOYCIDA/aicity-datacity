@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { ArrowUpRight, CalendarPlus, Navigation, Share2 } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { ArrowUpRight, CalendarPlus, Navigation, Share2, Heart, Flag } from 'lucide-react-native';
 import {
   View,
   Text,
@@ -16,8 +16,9 @@ import { couleurs, espace, LARGEUR_LECTURE, polices, rayons } from '../theme';
 import { formaterPrix, formaterDistance, SEP } from '../utils/format';
 import { ICONES_CATEGORIE } from '../components/Icones';
 import MentionFrancais from '../components/MentionFrancais';
+import MentionSponsorise from '../components/MentionSponsorise';
 import { useTextes } from '../i18n';
-import { SIGNALEMENT_ACTIF } from '../config';
+import { useCompte } from '../compte';
 import { useDesign } from '../design';
 import BoutonTerminer from '../components/BoutonTerminer';
 import QrCode from '../components/QrCode';
@@ -51,6 +52,19 @@ function Ligne({ libelle, valeur }: { libelle: string; valeur: string }) {
 export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) {
   const t = useTextes();
   const d = useDesign();
+  // Favoris : seulement avec un compte ouvert (compte facultatif, sur téléphone).
+  const { compte, estFavori, basculerFavori } = useCompte();
+  const favori = estFavori(activite.id);
+  const [messageFavori, setMessageFavori] = useState<string | null>(null);
+  const basculer = async () => {
+    setMessageFavori(null);
+    try {
+      await basculerFavori(activite.id);
+      setMessageFavori(favori ? t.favoris.retire : t.favoris.ajoute);
+    } catch {
+      setMessageFavori(t.favoris.erreur);
+    }
+  };
   const large = d.mode === 'bureau';
   const IconeCategorie = ICONES_CATEGORIE[activite.categorie];
   const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${activite.lat},${activite.lng}&travelmode=walking`;
@@ -149,6 +163,23 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
           <Text style={[d.typo('corpsFort'), styles.texte]}>{t.fiche.agenda}</Text>
         </Pressable>
       )}
+      {compte && (
+        <Pressable
+          onPress={basculer}
+          accessibilityRole="button"
+          accessibilityState={{ selected: favori }}
+          accessibilityLabel={favori ? t.favoris.retirer : t.favoris.ajouter}
+          style={({ pressed }) => [styles.secondaireBouton, { minHeight: d.px(48), gap: d.px(espace.s) }, pressed && styles.appuye]}
+        >
+          <Heart size={d.px(18)} color={favori ? couleurs.erreur : couleurs.texte} fill={favori ? couleurs.erreur : 'none'} />
+          <Text style={[d.typo('corpsFort'), styles.texte]}>{favori ? t.favoris.retirer : t.favoris.ajouter}</Text>
+        </Pressable>
+      )}
+      {messageFavori && (
+        <Text accessibilityLiveRegion="polite" style={[d.typo('legende'), styles.secondaire, { textAlign: 'center' }]}>
+          {messageFavori}
+        </Text>
+      )}
       {PARTAGE_DISPONIBLE && (
         <Pressable
           onPress={partager}
@@ -191,6 +222,7 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
             <View style={[styles.categorie, { gap: d.px(espace.s), marginBottom: d.px(espace.s) }]}>
               <Text style={[d.typo('legende'), styles.categorieTexte]}>{activite.categorieLibelle}</Text>
               {activite.non_traduit && <MentionFrancais />}
+              {activite.sponsorise && <MentionSponsorise />}
             </View>
             <Text accessibilityRole="header" style={[d.typo('affiche'), styles.texte, lecture]}>
               {activite.titre}
@@ -230,11 +262,10 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
                   <ArrowUpRight size={d.px(18)} color={couleurs.texte} />
                 </Pressable>
               )}
-              {SIGNALEMENT_ACTIF && (
-                <Pressable onPress={onSignaler} accessibilityRole="button" accessibilityLabel={t.fiche.signaler} style={styles.lien}>
-                  <Text style={[d.typo('corpsFort'), styles.lienTexte]}>{t.fiche.signaler}</Text>
-                </Pressable>
-              )}
+              <Pressable onPress={onSignaler} accessibilityRole="button" accessibilityLabel={t.fiche.signaler} style={styles.lien}>
+                <Flag size={d.px(18)} color={couleurs.texte} />
+                <Text style={[d.typo('corpsFort'), styles.lienTexte]}>{t.fiche.signaler}</Text>
+              </Pressable>
               <Text style={[d.typo('legende'), styles.secondaire]}>{t.sourceMaj(activite.source, activite.date_maj)}</Text>
               <BoutonTerminer onPress={onTerminer} />
             </View>

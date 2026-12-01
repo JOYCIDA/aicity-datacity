@@ -16,6 +16,9 @@ import EcranResultats, { Recherche } from './src/screens/EcranResultats';
 import EcranFiche from './src/screens/EcranFiche';
 import EcranSignalement from './src/screens/EcranSignalement';
 import EcranFin from './src/screens/EcranFin';
+import EcranSemaine from './src/screens/EcranSemaine';
+import EcranCompte from './src/screens/EcranCompte';
+import { CompteProvider, useCompte } from './src/compte';
 import { INACTIVITE_FIN_MS } from './src/config';
 import EtatChargement from './src/components/EtatChargement';
 import KioskTopBar from './src/components/KioskTopBar';
@@ -36,9 +39,24 @@ type Etape =
   | 'resultats'
   | 'fiche'
   | 'signalement'
+  | 'semaine'
+  | 'compte'
   | 'fin';
 
+// Le compte (facultatif, téléphone) est lu par toute l'appli : son fournisseur l'enveloppe.
 export default function App() {
+  return (
+    <CompteProvider>
+      <Appli />
+    </CompteProvider>
+  );
+}
+
+function Appli() {
+  const { compte, preferences, memoriserPreferences } = useCompte();
+  // Préférences déjà enregistrées une fois (une recherche a toujours au moins une envie).
+  const prefs = compte && preferences && preferences.categories.length > 0 ? preferences : null;
+  const [budgetRepris, setBudgetRepris] = useState(false);
   const [policesPretes] = useFonts({
     SpaceGrotesk_700Bold,
     InstrumentSans_400Regular,
@@ -49,7 +67,7 @@ export default function App() {
   const [reponses, setReponses] = useState<Reponses>({ interets: [] });
   const [activiteChoisie, setActiviteChoisie] = useState<Activite | null>(null);
   // Écran d'où la fiche a été ouverte : Retour y ramène.
-  const [origineFiche, setOrigineFiche] = useState<'resultats' | 'accueil'>('resultats');
+  const [origineFiche, setOrigineFiche] = useState<'resultats' | 'accueil' | 'semaine' | 'compte'>('resultats');
   const [recherche, setRecherche] = useState<Recherche | null>(null);
   const [langue, setLangue] = useState<Langue>('FR');
   // Questions brutes du backend (FR et EN) ; on n'affiche que la langue choisie.
@@ -127,6 +145,8 @@ export default function App() {
     resultats: 'budget',
     fiche: origineFiche,
     signalement: 'fiche',
+    semaine: 'accueil',
+    compte: 'accueil',
   };
   const precedent = PRECEDENT[etape];
 
@@ -137,6 +157,15 @@ export default function App() {
     setOrigineFiche('accueil');
     setEtape('fiche');
     signalerVue(offre.id); // compte une vue pour l'entreprise
+  };
+
+  // Favori ouvert depuis « Mon compte » : même calcul du trajet, Retour ramène au compte.
+  const ouvrirFavori = async (offre: OffreApi) => {
+    const { position } = await obtenirPosition();
+    setActiviteChoisie(versActiviteOffre(offre, position, t.favoris.explication, langue));
+    setOrigineFiche('compte');
+    setEtape('fiche');
+    signalerVue(offre.id);
   };
 
   const basculerInteret = (valeur: string) => {
@@ -188,8 +217,12 @@ export default function App() {
                 langue={langue}
                 onLangue={changerLangue}
                 onDecouvrir={ouvrirDecouverte}
+                onSemaine={() => setEtape('semaine')}
+                onCompte={() => setEtape('compte')}
                 onRaccourci={(categorie) => {
-                  setReponses({ ...reponses, interets: [categorie] });
+                  // Avec un compte : le budget habituel est repris (il reste modifiable).
+                  setReponses({ ...reponses, interets: [categorie], ...(prefs ? { budget: prefs.budgetMax } : {}) });
+                  setBudgetRepris(!!prefs);
                   setEtape('duree');
                 }}
               />
@@ -229,6 +262,7 @@ export default function App() {
                   setReponses({ ...reponses, interets: [...new Set([...reponses.interets, ...codes])] })
                 }
                 onSuivant={() => setEtape('budget')}
+                habituelles={prefs?.categories ?? []}
               />
             )}
 
@@ -237,8 +271,16 @@ export default function App() {
                 choix={questions.budgets}
                 saisieLibre={questions.budgetLibre}
                 valeur={reponses.budget}
-                onChoisir={(budget) => setReponses({ ...reponses, budget })}
+                onChoisir={(budget) => {
+                  setReponses({ ...reponses, budget });
+                  setBudgetRepris(false);
+                }}
+                repris={budgetRepris}
                 onSuivant={() => {
+                  // Avec un compte : les choix de cette recherche deviennent les préférences.
+                  if (compte) {
+                    memoriserPreferences({ categories: reponses.interets, budgetMax: reponses.budget ?? null }).catch(() => {});
+                  }
                   setRecherche(null);
                   setEtape('resultats');
                 }}
@@ -265,6 +307,17 @@ export default function App() {
               />
             )}
 
+            {etape === 'semaine' && (
+              <EcranSemaine
+                onOuvrir={(activite) => {
+                  setOrigineFiche('semaine');
+                  setActiviteChoisie(activite);
+                  signalerVue(activite.id); // compte une vue pour l'entreprise
+                  setEtape('fiche');
+                }}
+              />
+            )}
+
             {etape === 'fiche' && activiteChoisie && (
               <EcranFiche
                 activite={activiteChoisie}
@@ -277,12 +330,15 @@ export default function App() {
               <EcranSignalement
                 activite={activiteChoisie}
                 onRetour={() => setEtape('fiche')}
-                onEnvoyer={(signalement) =>
-                  console.log('Signalement (non envoyé au serveur)', signalement)
-                }
               />
             )}
 
+            {etape === 'compte' && <EcranCompte
+                onTerminer={retourAccueil}
+                onOuvrir={ouvrirFavori}
+                categories={questions?.categories ?? []}
+                budgets={questions?.budgets ?? []}
+              />}
             {etape === 'fin' && <EcranFin onAccueil={retourAccueil} />}
           </Apparition>
         </SafeAreaView>

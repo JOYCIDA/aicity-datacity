@@ -1,7 +1,8 @@
-export type TypeErreur = 'horaires' | 'prix' | 'lieu' | 'annule' | 'autre';
-
-export type Signalement = {
-  activiteId: string;
-  type: TypeErreur;
-  commentaire: string;
-};
+// Motifs acceptés par le backend (backend/src/schemas/signalement.schema.ts).
+export type MotifSignalement =
+  | 'HORAIRES_ERRONES'
+  | 'PRIX_ERRONE'
+  | 'LIEU_INCORRECT'
+  | 'ANNULEE'
+  | 'CONTENU_INAPPROPRIE'
+  | 'AUTRE';

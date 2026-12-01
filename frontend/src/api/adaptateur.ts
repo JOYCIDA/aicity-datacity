@@ -27,10 +27,11 @@ export function versActivite({ offre, distanceM, trajetMinutes, explication }: R
   return activiteDepuisOffre(offre, distanceM, trajetMinutes, explication, langue);
 }
 
-// Offre ouverte hors recherche (« À découvrir » de l'accueil) : distance calculée ici, avec la même règle que le backend.
+// Offre ouverte hors recherche (« À découvrir », « Cette semaine ») : distance et trajet du backend.
+// Calcul local, avec la même règle, seulement si le backend ne les a pas fournis.
 export function versActiviteOffre(offre: OffreApi, position: Position, explication: string, langue: Langue): Activite {
-  const distance = Math.round(distanceEntre(position, { latitude: offre.latitude, longitude: offre.longitude }));
-  return activiteDepuisOffre(offre, distance, minutesAPied(distance), explication, langue);
+  const distance = offre.distanceM ?? Math.round(distanceEntre(position, { latitude: offre.latitude, longitude: offre.longitude }));
+  return activiteDepuisOffre(offre, distance, offre.trajetMinutes ?? minutesAPied(distance), explication, langue);
 }
 
 function activiteDepuisOffre(
@@ -51,6 +52,7 @@ function activiteDepuisOffre(
     photo_credit: offre.photoCredit ?? null,
     photo_alt: offre.photoAlt ?? null,
     non_traduit: langue === 'EN' && offre.traduit === false,
+    sponsorise: offre.misEnAvant === true,
     lieu: offre.lieu,
     adresse: offre.adresse,
     lat: offre.latitude,

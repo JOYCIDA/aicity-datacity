@@ -1,179 +1,174 @@
-import { useState } from 'react';
-import { View, Text, Pressable, ScrollView, TextInput, StyleSheet } from 'react-native';
+import { useRef, useState } from 'react';
+import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { Ban, CalendarX, Clock, Euro, Flag, MapPinOff, MessageCircleQuestion, ShieldCheck, type LucideIcon } from 'lucide-react-native';
 import BoutonChoix from '../components/BoutonChoix';
+import { Bouton, Message, Page, useDesign } from '../design';
+import { ErreurApi, signalerOffre } from '../api/client';
+import { useTextes } from '../i18n';
 import { Activite } from '../types/activite';
-import { Signalement, TypeErreur } from '../types/signalement';
-import { couleurs, polices, tailles } from '../theme';
+import { MotifSignalement } from '../types/signalement';
+import { couleurs, espace, polices, rayons } from '../theme';
 
-const CHOIX: { valeur: TypeErreur; libelle: string }[] = [
-  { valeur: 'horaires', libelle: 'Les horaires sont faux' },
-  { valeur: 'prix', libelle: 'Le prix est faux' },
-  { valeur: 'lieu', libelle: "Le lieu n'est pas le bon" },
-  { valeur: 'annule', libelle: "L'activité est annulée" },
-  { valeur: 'autre', libelle: 'Autre problème' },
+// Limite du backend (backend/src/schemas/signalement.schema.ts).
+const COMMENTAIRE_MAX = 500;
+
+const MOTIFS: { valeur: MotifSignalement; icone: LucideIcon }[] = [
+  { valeur: 'HORAIRES_ERRONES', icone: Clock },
+  { valeur: 'PRIX_ERRONE', icone: Euro },
+  { valeur: 'LIEU_INCORRECT', icone: MapPinOff },
+  { valeur: 'ANNULEE', icone: CalendarX },
+  { valeur: 'CONTENU_INAPPROPRIE', icone: Ban },
+  { valeur: 'AUTRE', icone: MessageCircleQuestion },
 ];
 
 type Props = {
   activite: Activite;
-  onRetour: () => void;
-  onEnvoyer: (signalement: Signalement) => void;
+  onRetour: () => void; // retour à la fiche
 };
 
-export default function EcranSignalement({ activite, onRetour, onEnvoyer }: Props) {
-  const [type, setType] = useState<TypeErreur | undefined>();
+export default function EcranSignalement({ activite, onRetour }: Props) {
+  const t = useTextes();
+  const d = useDesign();
+  const [motif, setMotif] = useState<MotifSignalement | undefined>();
   const [commentaire, setCommentaire] = useState('');
   const [aEssaye, setAEssaye] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
   const [envoye, setEnvoye] = useState(false);
+  const enCours = useRef(false); // évite un double envoi sur un double appui
+  const [envoiEnCours, setEnvoiEnCours] = useState(false);
 
-  const envoyer = () => {
-    if (!type) {
+  const envoyer = async () => {
+    if (enCours.current) return;
+    if (!motif) {
       setAEssaye(true);
       return;
     }
-    onEnvoyer({ activiteId: activite.id, type, commentaire: commentaire.trim() });
-    setEnvoye(true);
+    enCours.current = true;
+    setEnvoiEnCours(true);
+    setErreur(null);
+    try {
+      await signalerOffre(activite.id, motif, commentaire.trim());
+      setEnvoye(true);
+    } catch (e) {
+      // 404 : l'offre n'est plus proposée (expirée ou retirée entre-temps).
+      setErreur(e instanceof ErreurApi && e.statut === 404 ? t.signalement.introuvable : e instanceof ErreurApi ? e.message : t.erreurs.generique);
+    } finally {
+      enCours.current = false;
+      setEnvoiEnCours(false);
+    }
   };
 
   if (envoye) {
     return (
-      <View style={styles.page}>
-        <Text accessibilityRole="header" style={styles.titre}>
-          Merci !
-        </Text>
-        <Text style={styles.texte}>
-          Ton signalement concernant « {activite.titre} » a été pris en compte.
-        </Text>
-        <Pressable
-          onPress={onRetour}
-          accessibilityRole="button"
-          accessibilityLabel="Retour à la fiche"
-          style={styles.bouton}
-        >
-          <Text style={styles.boutonTexte}>Retour à la fiche</Text>
-        </Pressable>
-      </View>
+      <Page pied={<Bouton libelle={t.signalement.retour} onPress={onRetour} icone={null} />}>
+        <View style={{ gap: d.px(espace.m) }}>
+          <Text accessibilityRole="header" style={[d.typo('affiche'), styles.texte]}>
+            {t.signalement.merciTitre}
+          </Text>
+          <Message type="succes" texte={t.signalement.merciTexte(activite.titre)} />
+          <Text style={[d.typo('corps'), styles.secondaire]}>{t.signalement.merciSuite}</Text>
+        </View>
+      </Page>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <Pressable
-        onPress={onRetour}
-        accessibilityRole="button"
-        accessibilityLabel="Retour à la fiche"
-        style={styles.retour}
-      >
-        <Text style={styles.retourTexte}>‹ Retour à la fiche</Text>
-      </Pressable>
+    <Page
+      pied={
+        // L'erreur d'envoi reste visible au-dessus des boutons, même sans faire défiler.
+        <View style={styles.pied}>
+          {erreur && <Message type="erreur" texte={erreur} />}
+          <View style={styles.boutons}>
+            <Bouton libelle={t.signalement.annuler} onPress={onRetour} icone={null} variante="secondaire" />
+            <Bouton
+              libelle={envoiEnCours ? t.signalement.envoiEnCours : t.signalement.envoyer}
+              onPress={envoyer}
+              icone={null}
+            />
+          </View>
+        </View>
+      }
+    >
+      <View style={{ gap: d.px(espace.s), marginBottom: d.px(espace.xl) }}>
+        <View style={styles.surtitre}>
+          <Flag size={d.px(16)} color={couleurs.texteSecondaire} />
+          <Text style={[d.typo('legende'), styles.surtitreTexte]}>{t.signalement.surtitre}</Text>
+        </View>
+        <Text accessibilityRole="header" style={[d.typo('affiche'), styles.texte]}>
+          {t.signalement.titre}
+        </Text>
+        <Text style={[d.typo('corps'), styles.secondaire]}>{t.signalement.aPropos(activite.titre)}</Text>
+      </View>
 
-      <Text accessibilityRole="header" style={styles.titre}>
-        Signaler une information erronée
+      <Text nativeID="question-motif" style={[d.typo('sousTitre'), styles.texte, { marginBottom: d.px(espace.s) }]}>
+        {t.signalement.question}
       </Text>
-      <Text style={styles.texte}>À propos de : {activite.titre}</Text>
-
-      <Text style={styles.libelle}>Quel est le problème ?</Text>
-      <View accessibilityRole="radiogroup">
-        {CHOIX.map((c) => (
+      <View accessibilityRole="radiogroup" accessibilityLabelledBy="question-motif">
+        {MOTIFS.map((m) => (
           <BoutonChoix
-            key={c.valeur}
-            libelle={c.libelle}
-            selectionne={type === c.valeur}
-            onPress={() => setType(c.valeur)}
+            key={m.valeur}
+            libelle={t.signalement.motifs[m.valeur]}
+            icone={m.icone}
+            selectionne={motif === m.valeur}
+            onPress={() => {
+              setMotif(m.valeur);
+              setErreur(null);
+            }}
           />
         ))}
       </View>
+      {aEssaye && !motif && <Message type="erreur" texte={t.signalement.choisir} />}
 
-      {aEssaye && !type && (
-        <View style={styles.erreur} accessibilityRole="alert">
-          <Text style={styles.erreurIcone}>⚠</Text>
-          <Text style={styles.erreurTexte}>Choisis le type de problème pour continuer.</Text>
+      <View style={{ marginTop: d.px(espace.xl), gap: d.px(espace.xs) }}>
+        <Text nativeID="libelle-precisions" style={[d.typo('corpsFort'), styles.texte]}>
+          {t.signalement.precisions}
+        </Text>
+        <TextInput
+          value={commentaire}
+          onChangeText={setCommentaire}
+          multiline
+          maxLength={COMMENTAIRE_MAX}
+          accessibilityLabel={t.signalement.precisions}
+          accessibilityLabelledBy="libelle-precisions"
+          accessibilityHint={t.signalement.precisionsAide}
+          placeholder={t.signalement.exemple}
+          placeholderTextColor={couleurs.texteSecondaire}
+          style={[styles.champ, { minHeight: d.px(112), fontSize: d.typo('corps').fontSize, padding: d.px(espace.m) }]}
+        />
+        <View style={styles.ligneAide}>
+          <Text style={[d.typo('legende'), styles.secondaire, { flex: 1 }]}>{t.signalement.precisionsAide}</Text>
+          <Text style={[d.typo('legende'), styles.secondaire, styles.chiffres]} importantForAccessibility="no">
+            {commentaire.length}/{COMMENTAIRE_MAX}
+          </Text>
         </View>
-      )}
+      </View>
 
-      <Text style={styles.libelle}>Précisions (facultatif)</Text>
-      <TextInput
-        value={commentaire}
-        onChangeText={setCommentaire}
-        multiline
-        accessibilityLabel="Précisions, facultatif"
-        placeholder="Ex. : l'événement commence à 21h, pas 20h"
-        placeholderTextColor={couleurs.texteSecondaire}
-        style={styles.champ}
-      />
-      <Text style={styles.aide}>Ne mets pas de données personnelles.</Text>
+      <View style={[styles.anonyme, { marginTop: d.px(espace.l) }]}>
+        <ShieldCheck size={d.px(18)} color={couleurs.lien} />
+        <Text style={[d.typo('legende'), styles.secondaire, { flex: 1 }]}>{t.signalement.anonyme}</Text>
+      </View>
 
-      <Pressable
-        onPress={envoyer}
-        accessibilityRole="button"
-        accessibilityLabel="Envoyer le signalement"
-        style={styles.bouton}
-      >
-        <Text style={styles.boutonTexte}>Envoyer le signalement</Text>
-      </Pressable>
-    </ScrollView>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 32 },
-  retour: {
-    alignSelf: 'flex-start',
-    minHeight: tailles.zoneMin,
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  retourTexte: { fontFamily: polices.texteMoyen, color: couleurs.texte, fontSize: 18 },
-  titre: { fontFamily: polices.titre, color: couleurs.texte, fontSize: 28 },
-  texte: {
+  texte: { color: couleurs.texte },
+  secondaire: { color: couleurs.texteSecondaire },
+  surtitre: { flexDirection: 'row', alignItems: 'center', gap: espace.xs },
+  surtitreTexte: { fontFamily: polices.texteMoyen, color: couleurs.texteSecondaire },
+  champ: {
+    borderWidth: 1,
+    borderColor: couleurs.champ,
+    borderRadius: rayons.s,
+    backgroundColor: '#FFFFFF',
     fontFamily: polices.texte,
     color: couleurs.texte,
-    fontSize: tailles.texte,
-    marginTop: 8,
-  },
-  libelle: {
-    fontFamily: polices.texteMoyen,
-    color: couleurs.texte,
-    fontSize: 18,
-    marginTop: 24,
-    marginBottom: 8,
-  },
-    champ: {
-    minHeight: 96,
-    backgroundColor: couleurs.carte,
-    borderWidth: 2,
-    borderColor: couleurs.primaire,
-    borderRadius: 16,
-    padding: 12,
-    color: couleurs.texte,
-    fontFamily: polices.texte,
-    fontSize: tailles.texte,
     textAlignVertical: 'top',
   },
-  aide: {
-    fontFamily: polices.texte,
-    color: couleurs.texteSecondaire,
-    fontSize: tailles.petit,
-    marginTop: 8,
-  },
-  erreur: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  erreurIcone: { color: couleurs.erreur, fontSize: 20, marginRight: 8 },
-  erreurTexte: {
-    flex: 1,
-    fontFamily: polices.texteMoyen,
-    color: couleurs.erreur,
-    fontSize: tailles.texte,
-  },
-  bouton: {
-    minHeight: tailles.zoneMin + 8,
-    backgroundColor: couleurs.primaire,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 24,
-  },
-  boutonTexte: { fontFamily: polices.titre, color: couleurs.surPrimaire, fontSize: 18 },
+  ligneAide: { flexDirection: 'row', gap: espace.m },
+  chiffres: { fontVariant: ['tabular-nums'] },
+  pied: { flex: 1, gap: espace.s },
+  boutons: { flexDirection: 'row', justifyContent: 'flex-end', gap: espace.m },
+  anonyme: { flexDirection: 'row', alignItems: 'center', gap: espace.s },
 });

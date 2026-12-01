@@ -1,5 +1,5 @@
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions, Linking, ActivityIndicator, type TextStyle } from 'react-native';
-import { ArrowUpRight, Globe } from 'lucide-react-native';
+import { ArrowUpRight, CalendarDays, ChevronRight, Globe, UserRound } from 'lucide-react-native';
 import AiCityLogo from '../components/AiCityLogo';
 import CitySkyline from '../components/CitySkyline';
 import Decouvertes from '../components/Decouvertes';
@@ -8,6 +8,7 @@ import { ICONES_CATEGORIE } from '../components/Icones';
 import { PRO_URL } from '../config';
 import { modeEcran, sombre, polices, rayons, typo } from '../theme';
 import { Langue, LANGUES, TEXTES, useTextes } from '../i18n';
+import { useCompte } from '../compte';
 import { Choix } from '../types/questions';
 
 type Props = {
@@ -18,17 +19,22 @@ type Props = {
   langue: Langue;
   onLangue: (langue: Langue) => void;
   onDecouvrir: (offre: OffreApi) => void;
+  onSemaine: () => void;
+  onCompte: () => void;
 };
 
 // Écrit dans les deux langues : un touriste doit le reconnaître avant d'avoir changé de langue.
 const TITRE_LANGUE = 'Langue · Language';
 
-export default function EcranAccueil({ categories, erreur, onReessayer, onRaccourci, langue, onLangue, onDecouvrir }: Props) {
+export default function EcranAccueil({ categories, erreur, onReessayer, onRaccourci, langue, onLangue, onDecouvrir, onSemaine, onCompte }: Props) {
   const t = useTextes();
+  const { compte } = useCompte();
   // Sur téléphone, un logo plus petit laisse les envies visibles sans défiler.
   const { width, height } = useWindowDimensions();
   const petitEcran = width < 600;
   const borne = modeEcran(width, height) === 'borne';
+  // Compte facultatif : proposé sur téléphone uniquement.
+  const telephone = modeEcran(width, height) === 'telephone';
   // Sur la borne (grand écran lu debout, à un mètre), tout l'accueil est agrandi pour remplir l'écran.
   const k = borne ? 1.6 : 1;
   const z = (n: number) => Math.round(n * k);
@@ -123,7 +129,40 @@ export default function EcranAccueil({ categories, erreur, onReessayer, onRaccou
 
         <Decouvertes langue={langue} echelle={k} onOuvrir={onDecouvrir} />
 
-        <Text style={[styles.mention, texte(styles.mention)]}>{t.accueil.mention}</Text>
+        {/* Pour prévoir plus tard : les événements datés des 7 prochains jours. */}
+        <Pressable
+          onPress={onSemaine}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.semaine,
+            { minHeight: z(56), gap: z(10), paddingHorizontal: z(18) },
+            pressed && styles.tuileAppuyee,
+          ]}
+        >
+          <CalendarDays size={z(22)} color={sombre.texte} strokeWidth={1.75} />
+          <Text style={[styles.semaineTexte, texte(styles.semaineTexte)]}>{t.semaine.lien}</Text>
+          <ChevronRight size={z(20)} color={sombre.texteSecondaire} />
+        </Pressable>
+
+        {telephone ? (
+          <View style={styles.compte}>
+            <Text style={[styles.mention, texte(styles.mention)]}>
+              {compte ? t.compte.connecte(compte.email) : t.compte.mentionSansCompte}
+            </Text>
+            <Pressable
+              onPress={onCompte}
+              accessibilityRole="button"
+              accessibilityLabel={compte ? t.compte.monCompte : t.compte.lienA11y}
+              hitSlop={8}
+              style={({ pressed }) => [styles.proLien, pressed && styles.proLienAppuye]}
+            >
+              <UserRound size={16} color={sombre.texte} strokeWidth={2} />
+              <Text style={styles.proLienTexte}>{compte ? t.compte.monCompte : t.compte.lien}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Text style={[styles.mention, texte(styles.mention)]}>{t.accueil.mention}</Text>
+        )}
 
         {/* Lien vers l'espace entreprise : pas sur la borne, où personne ne gère son établissement. */}
         {!borne && (
@@ -201,7 +240,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   boutonTexte: { ...typo.sousTitre, color: sombre.surPrimaire },
+  semaine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    borderRadius: rayons.s,
+    borderWidth: 1,
+    borderColor: 'rgba(66, 168, 183, 0.35)',
+    backgroundColor: sombre.carte,
+  },
+  semaineTexte: { ...typo.corpsFort, fontFamily: polices.titre, color: sombre.texte },
   mention: { ...typo.corps, color: sombre.texteSecondaire, textAlign: 'center' },
+  compte: { alignItems: 'center', gap: 2 },
   pro: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 6 },
   proTexte: { ...typo.legende, color: sombre.texteSecondaire },
   // 44 px de haut : zone tactile suffisante pour un lien texte.

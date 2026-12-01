@@ -35,7 +35,7 @@ export const inscriptionSchema = z.discriminatedUnion('role', [
       nom: z.string().trim().min(2).max(120),
       typeActivite: z.string().trim().min(2).max(120),
       adresse: z.string().trim().min(5).max(250),
-      siret: siret.optional(),
+      siret, // obligatoire : première vérification avant l'envoi du justificatif
     }),
   }),
 ]);
