@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { Alerte } from '../composants/Alerte';
 import { FormulaireOffre } from '../composants/FormulaireOffre';
+import { appliquerPhotos, texteEchecs } from '../composants/Photos';
 
 export default function NouvelleOffre() {
   const { utilisateur } = useAuth();
@@ -39,10 +40,14 @@ export default function NouvelleOffre() {
         lieuParDefaut={utilisateur.entreprise.nom}
         libelleEnvoi="Envoyer pour vérification"
         retour="/offres"
-        envoyer={async (donnees) => {
+        envoyer={async (donnees, photos, progression) => {
           const offre = await api.creerOffre(donnees);
+          // L'offre existe : un échec de photo ne doit plus bloquer, on le signale à l'arrivée.
+          const echecs = await appliquerPhotos(offre.id, photos, progression);
           navigate('/offres?statut=EN_ATTENTE', {
-            state: { annonce: `« ${offre.titre} » a été envoyée à AiCity. Elle sera visible après vérification.` },
+            state: echecs.length
+              ? { annonce: `« ${offre.titre} » a été envoyée à AiCity. ${texteEchecs(echecs)}`, annonceType: 'alerte' }
+              : { annonce: `« ${offre.titre} » a été envoyée à AiCity. Elle sera visible après vérification.` },
           });
         }}
       />

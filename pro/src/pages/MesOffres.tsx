@@ -38,9 +38,10 @@ export default function MesOffres() {
   const [resultat, setResultat] = useState<Page<Offre> | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   // Message laissé par la page « Nouvelle offre » après un envoi réussi.
-  const annonce = (useLocation().state as { annonce?: string } | null)?.annonce;
-  const [message, setMessage] = useState<{ type: 'succes' | 'erreur'; texte: string } | null>(
-    annonce ? { type: 'succes', texte: annonce } : null,
+  const etat = useLocation().state as { annonce?: string; annonceType?: 'alerte' } | null;
+  const annonce = etat?.annonce;
+  const [message, setMessage] = useState<{ type: 'succes' | 'erreur' | 'alerte'; texte: string } | null>(
+    annonce ? { type: etat?.annonceType ?? 'succes', texte: annonce } : null,
   );
   const [enCours, setEnCours] = useState<string | null>(null); // id de l'offre en cours de changement
 

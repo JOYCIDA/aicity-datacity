@@ -6,6 +6,8 @@ import { Alerte } from './Alerte';
 import { Champ } from './Champ';
 import { ChoixLieu, type Position } from './ChoixLieu';
 import { ZoneTexte } from './ZoneTexte';
+import { ChoixPhotos, type ChangementsPhotos, type PhotoFormulaire } from './Photos';
+import { useAuth } from '../auth';
 import { ICONES_CATEGORIE } from '../categories';
 import { formaterPrix } from '../format';
 
@@ -32,17 +34,16 @@ type Valeurs = {
   duree: string;
   gratuit: boolean;
   prix: string;
-  photoUrl: string;
   photoCredit: string;
   photoAlt: string;
   titreEn: string;
   descriptionEn: string;
   lieuEn: string;
 };
-type Cle = keyof Valeurs | 'position';
+type Cle = keyof Valeurs | 'position' | 'photos';
 type Erreurs = Partial<Record<Cle, string>>;
 
-const ORDRE: Cle[] = ['categorie', 'titre', 'description', 'lieu', 'adresse', 'position', 'debut', 'fin', 'horaires', 'duree', 'prix', 'photoUrl', 'photoCredit', 'photoAlt', 'titreEn', 'descriptionEn', 'lieuEn'];
+const ORDRE: Cle[] = ['categorie', 'titre', 'description', 'lieu', 'adresse', 'position', 'debut', 'fin', 'horaires', 'duree', 'prix', 'photos', 'photoCredit', 'photoAlt', 'titreEn', 'descriptionEn', 'lieuEn'];
 
 const longueur = (texte: string, min: number, max: number, facultatif = false) => {
   const n = texte.trim().length;
@@ -55,8 +56,8 @@ const longueur = (texte: string, min: number, max: number, facultatif = false) =
 const lirePrix = (texte: string) => Number(texte.trim().replace(',', '.'));
 
 // Mêmes règles que le backend (backend/src/schemas/offre.schema.ts).
-// photoRefusee : adresse de la photo refusée par la modération, qu'on ne peut pas renvoyer telle quelle.
-function verifier(v: Valeurs, position: Position | null, photoRefusee: string | null): Erreurs {
+// photos : celles du formulaire ; une photo refusée par la modération doit être retirée.
+function verifier(v: Valeurs, position: Position | null, photos: PhotoFormulaire[]): Erreurs {
   const e: Erreurs = {};
   if (!v.categorie) e.categorie = 'Choisissez une catégorie.';
   e.titre = longueur(v.titre, 3, 150);
@@ -73,10 +74,10 @@ function verifier(v: Valeurs, position: Position | null, photoRefusee: string | 
     if (v.prix.trim() === '') e.prix = 'Indiquez un prix, ou cochez « Offre gratuite ».';
     else if (!/^\d+([.,]\d{1,2})?$/.test(v.prix.trim()) || lirePrix(v.prix) > 999999.99) e.prix = 'Prix invalide (ex. : 8,50).';
   }
-  if (photoRefusee && v.photoUrl.trim() === photoRefusee) {
-    e.photoUrl = 'Cette photo a été refusée par AiCity. Mettez une autre adresse, ou videz le champ pour publier sans photo.';
-  } else if (v.photoUrl.trim()) {
-    if (!/^https?:\/\/\S+$/.test(v.photoUrl.trim()) || v.photoUrl.trim().length > 2048) e.photoUrl = 'Adresse d’image invalide (elle commence par https://).';
+  if (photos.some((p) => p.refusee)) {
+    e.photos = 'La photo marquée « Refusée » doit être retirée : remplacez-la par une autre, ou publiez sans photo.';
+  }
+  if (photos.length > 0) {
     // Droit d'auteur et accessibilité : une photo publiée a toujours un crédit et une description.
     e.photoCredit = longueur(v.photoCredit, 1, 200);
     e.photoAlt = longueur(v.photoAlt, 1, 300);
@@ -95,6 +96,7 @@ const CHAMPS_SERVEUR: Record<string, Cle> = {
   longitude: 'position',
   dureeMinutes: 'duree',
   gratuit: 'prix',
+  photoUrl: 'photos',
 };
 
 const nul = (texte: string) => (texte.trim() === '' ? null : texte.trim());
@@ -120,7 +122,6 @@ function valeursDepuis(offre: Offre | undefined, lieuParDefaut: string): Valeurs
     duree: String(offre?.dureeMinutes ?? 60),
     gratuit: offre?.gratuit ?? false,
     prix: offre?.prix != null ? String(offre.prix).replace('.', ',') : '',
-    photoUrl: offre?.photoUrl ?? '',
     photoCredit: offre?.photoCredit ?? '',
     photoAlt: offre?.photoAlt ?? '',
     titreEn: offre?.titreEn ?? '',
@@ -163,6 +164,20 @@ export function differences(offre: Offre, donnees: DonneesOffre): Partial<Donnee
   return changements;
 }
 
+// Photos de départ : l'ancienne photo par adresse (si ce n'est pas une photo envoyée), puis les photos envoyées.
+function photosDepuis(offre: Offre | undefined): PhotoFormulaire[] {
+  if (!offre) return [];
+  const envoyees = offre.photos ?? [];
+  const liste: PhotoFormulaire[] = [];
+  if (offre.photoUrl && !envoyees.some((p) => p.url === offre.photoUrl)) {
+    liste.push({ cle: 'externe', url: offre.photoUrl, type: 'externe', refusee: offre.photoRefusee });
+  }
+  for (const p of envoyees) {
+    liste.push({ cle: p.id, url: p.url, type: 'envoyee', id: p.id, refusee: offre.photoRefusee && p.url === offre.photoUrl });
+  }
+  return liste;
+}
+
 function Section({ numero, titre, aide, children }: { numero: number; titre: string; aide: string; children: ReactNode }) {
   return (
     <section className="carte section-formulaire" aria-labelledby={`section-${numero}`}>
@@ -187,12 +202,16 @@ type Props = {
   lieuParDefaut?: string;
   libelleEnvoi: string;
   retour: string; // page du bouton « Annuler »
-  envoyer: (donnees: DonneesOffre) => Promise<void>;
+  // Les photos sont envoyées après l'offre (il faut son identifiant) ; progression affiche l'étape en cours.
+  envoyer: (donnees: DonneesOffre, photos: ChangementsPhotos, progression: (texte: string) => void) => Promise<void>;
 };
 
 // Formulaire commun à la création et à la modification d'une offre.
 export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retour, envoyer }: Props) {
   const formulaire = useRef<HTMLFormElement>(null);
+  const { utilisateur } = useAuth();
+  const [photos, setPhotos] = useState<PhotoFormulaire[]>(() => photosDepuis(offre));
+  const [etape, setEtape] = useState<string | null>(null);
   const [v, setV] = useState<Valeurs>(() => valeursDepuis(offre, lieuParDefaut));
   const [position, setPosition] = useState<Position | null>(
     offre ? { latitude: offre.latitude, longitude: offre.longitude } : null,
@@ -219,13 +238,23 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
   const soumettre = async (ev: FormEvent) => {
     ev.preventDefault();
     setProbleme(null);
-    const e = verifier(v, position, offre?.photoRefusee ? offre.photoUrl : null);
+    const e = verifier(v, position, photos);
     setErreurs(e);
     if (Object.keys(e).length > 0 || !position) {
       allerAuPremier(e);
       return;
     }
+    // Couverture : l'ancienne photo par adresse si elle est gardée, sinon la première photo déjà envoyée.
+    // Les nouvelles photos sont ajoutées ensuite : le serveur prend la première comme couverture s'il n'y en a pas.
+    const externe = photos.find((p) => p.type === 'externe');
+    const couverture = externe?.url ?? photos.find((p) => p.type === 'envoyee')?.url ?? null;
+    const changementsPhotos: ChangementsPhotos = {
+      ajouts: photos.filter((p) => p.type === 'nouvelle').map((p) => p.fichier!),
+      retraits: (offre?.photos ?? []).filter((d) => !photos.some((p) => p.id === d.id)).map((d) => d.id),
+    };
+    const avecPhoto = photos.length > 0;
     setEnCours(true);
+    setEtape(null);
     try {
       await envoyer({
         categorieCode: v.categorie,
@@ -241,13 +270,13 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
         dureeMinutes: Number(v.duree),
         prix: v.gratuit ? null : Math.round(lirePrix(v.prix) * 100) / 100,
         gratuit: v.gratuit,
-        photoUrl: nul(v.photoUrl),
-        photoCredit: v.photoUrl.trim() ? nul(v.photoCredit) : null,
-        photoAlt: v.photoUrl.trim() ? nul(v.photoAlt) : null,
+        photoUrl: couverture,
+        photoCredit: avecPhoto ? nul(v.photoCredit) : null,
+        photoAlt: avecPhoto ? nul(v.photoAlt) : null,
         titreEn: nul(v.titreEn),
         descriptionEn: nul(v.descriptionEn),
         lieuEn: nul(v.lieuEn),
-      });
+      }, changementsPhotos, setEtape);
     } catch (err) {
       if (err instanceof ErreurApi && Object.keys(err.champs).length > 0) {
         const e2: Erreurs = {};
@@ -263,7 +292,15 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
       }
     } finally {
       setEnCours(false);
+      setEtape(null);
     }
+  };
+
+  // Première photo choisie : le crédit est prérempli avec le nom de l'établissement.
+  const changerPhotos = (liste: PhotoFormulaire[]) => {
+    setPhotos(liste);
+    if (erreurs.photos) setErreurs((ancien) => ({ ...ancien, photos: undefined }));
+    if (liste.length > 0 && !v.photoCredit.trim() && utilisateur?.entreprise?.nom) changer('photoCredit', `© ${utilisateur.entreprise.nom}`);
   };
 
   const nbErreurs = Object.keys(erreurs).length;
@@ -423,24 +460,15 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
           )}
         </Section>
 
-        <Section numero={4} titre="Photo et version anglaise" aide="Facultatif, mais une photo rend l’offre bien plus visible">
+        <Section numero={4} titre="Photos et version anglaise" aide="Facultatif, mais une photo rend l’offre bien plus visible">
           {offre?.photoRefusee && (
             <Alerte type="erreur" titre="Photo refusée par AiCity">
-              Remplacez-la par une autre photo dont vous détenez les droits, ou videz l’adresse pour publier l’offre sans photo.
+              Retirez la photo marquée « Refusée » et remplacez-la par une autre dont vous détenez les droits, ou publiez
+              l’offre sans photo.
             </Alerte>
           )}
-          <Champ
-            libelle="Adresse de la photo"
-            name="photoUrl"
-            type="url"
-            inputMode="url"
-            placeholder="https://…"
-            value={v.photoUrl}
-            onChange={(e) => changer('photoUrl', e.target.value)}
-            aide="Lien vers une image en ligne dont vous détenez les droits."
-            erreur={erreurs.photoUrl}
-          />
-          {v.photoUrl.trim() && (
+          <ChoixPhotos photos={photos} onChange={changerPhotos} erreur={erreurs.photos} />
+          {photos.length > 0 && (
             <>
               <Champ
                 libelle="Crédit photo"
@@ -454,7 +482,7 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
                 erreur={erreurs.photoCredit}
               />
               <Champ
-                libelle="Description de la photo"
+                libelle="Description de la photo de couverture"
                 name="photoAlt"
                 required
                 maxLength={300}
@@ -492,7 +520,7 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
             Annuler
           </Link>
           <button type="submit" className="bouton bouton-primaire" disabled={enCours} aria-busy={enCours}>
-            {enCours ? 'Envoi…' : libelleEnvoi}
+            {enCours ? (etape ?? 'Envoi…') : libelleEnvoi}
           </button>
         </div>
       </form>
@@ -500,8 +528,8 @@ export function FormulaireOffre({ offre, lieuParDefaut = '', libelleEnvoi, retou
       <aside className="apercu" aria-label="Aperçu de l’offre dans l’appli AiCity">
         <p className="t-legende secondaire">Aperçu dans l’appli AiCity</p>
         <div className="carte apercu-carte">
-          {v.photoUrl.trim() && !erreurs.photoUrl ? (
-            <img src={v.photoUrl.trim()} alt="" className="apercu-photo" />
+          {photos.length > 0 ? (
+            <img src={photos[0].url} alt="" className="apercu-photo" />
           ) : (
             <div className="apercu-photo apercu-photo-vide">{IconeApercu && <IconeApercu size={32} aria-hidden="true" />}</div>
           )}
