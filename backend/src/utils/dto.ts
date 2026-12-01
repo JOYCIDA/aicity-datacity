@@ -35,6 +35,7 @@ export const selectionOffre = {
   majLe: true,
   categorie: { select: selectionCategorie },
   entreprise: { select: { id: true, nom: true } },
+  photos: { select: { id: true, url: true }, orderBy: { ordre: 'asc' } },
 } as const satisfies Prisma.OffreSelect;
 
 type OffreSelectionnee = Prisma.OffreGetPayload<{ select: typeof selectionOffre }>;

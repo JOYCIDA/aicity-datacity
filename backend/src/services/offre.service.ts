@@ -42,7 +42,7 @@ async function categorieId(code: string) {
 }
 
 /** RG16 : l'offre doit appartenir à l'entreprise du compte connecté (403 sinon). */
-async function offreDuProprietaire(utilisateurId: string, offreId: string) {
+export async function offreDuProprietaire(utilisateurId: string, offreId: string) {
   const offre = await prisma.offre.findUnique({ where: { id: offreId }, select: selectionControle });
   if (!offre) throw notFound('Offre introuvable');
   if (offre.entreprise?.utilisateurId !== utilisateurId) {

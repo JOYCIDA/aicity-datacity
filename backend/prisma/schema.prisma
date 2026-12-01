@@ -170,12 +170,28 @@ model Offre {
   journal         JournalModeration[]
   stats           StatOffreJour[]
   signalements    Signalement[]
+  photos          OffrePhoto[]
 
   @@unique([source, idExterne])
   @@index([statut, fin])
   @@index([latitude, longitude])
   @@index([categorieId])
   @@index([entrepriseId])
+}
+
+/// Photos envoyées par l'entreprise (5 au plus par offre) ; la première sert de couverture (Offre.photoUrl).
+model OffrePhoto {
+  id      String   @id @default(uuid())
+  offreId String
+  /// Clé dans le service de stockage (suppression du fichier).
+  cle     String
+  url     String
+  ordre   Int
+  creeLe  DateTime @default(now())
+
+  offre Offre @relation(fields: [offreId], references: [id], onDelete: Cascade)
+
+  @@index([offreId, ordre])
 }
 
 model Preference {

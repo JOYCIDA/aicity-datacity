@@ -1,10 +1,8 @@
-import { unlink } from 'node:fs/promises';
-import path from 'node:path';
-import { env } from '../config/env.js';
 import { prisma } from '../prisma/client.js';
 import type { ModifierProfilDto } from '../schemas/entreprise.schema.js';
 import { entrepriseDto, selectionEntreprise } from '../utils/dto.js';
 import { verifierSiret } from '../clients/siret.client.js';
+import { stockage } from '../storage/index.js';
 import { conflict, forbidden, invalid, notFound } from '../utils/errors.js';
 
 /** Entreprise rattachée au compte connecté (404 si le compte n'en a pas). */
@@ -68,7 +66,6 @@ export async function modifierProfil(utilisateurId: string, dto: ModifierProfilD
 }
 
 /** Chemin absolu d'un fichier stocké sous `UPLOAD_DIR` (les chemins en base sont relatifs). */
-export const cheminAbsolu = (relatif: string) => path.resolve(env.UPLOAD_DIR, relatif);
 
 /**
  * Enregistre le justificatif d'identité de l'entreprise (UC12). Après un refus, un nouveau
@@ -84,6 +81,6 @@ export async function enregistrerJustificatif(utilisateurId: string, cheminRelat
     },
     select: selectionEntreprise,
   });
-  if (avant.justificatifUrl) await unlink(cheminAbsolu(avant.justificatifUrl)).catch(() => {});
+  if (avant.justificatifUrl) await stockage.supprimer(avant.justificatifUrl, 'prive');
   return entrepriseDto(entreprise);
 }

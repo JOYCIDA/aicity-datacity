@@ -35,6 +35,10 @@ const EXACT: Record<string, string> = {
   'L’offre a changé de statut pendant la modification, réessayez': 'The offer changed status while editing, please try again',
   'La photo a été refusée : remplacez-la ou retirez-la avant de renvoyer l’offre':
     'The photo was rejected: replace or remove it before resubmitting the offer',
+  'Photo introuvable': 'Photo not found',
+  'Le fichier du justificatif est introuvable': 'Supporting document file not found',
+  'Photo attendue au format JPEG, PNG ou WebP': 'Photo must be a JPEG, PNG or WebP image',
+  'Photo attendue au format JPEG, PNG ou WebP, lisible et de taille raisonnable': 'Photo must be a readable JPEG, PNG or WebP image of reasonable size',
   'Cette offre n’a pas de photo à refuser': 'This offer has no photo to reject',
   'Fichier « justificatif » manquant (multipart/form-data)': 'Missing “justificatif” file (multipart/form-data)',
 };

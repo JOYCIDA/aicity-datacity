@@ -21,10 +21,10 @@ export const detailEntreprise: RequestHandler<{ id: string }> = async (req, res)
 };
 
 export const justificatif: RequestHandler<{ id: string }> = async (req, res) => {
-  const chemin = await moderationService.justificatif(req.params.id);
+  const { contenu, type, nom } = await moderationService.justificatif(req.params.id);
   // Pièce d'identité : jamais mise en cache, téléchargée plutôt qu'affichée.
-  res.set('Cache-Control', 'no-store');
-  res.download(chemin);
+  res.set({ 'Cache-Control': 'no-store', 'Content-Type': type, 'Content-Disposition': `attachment; filename="${nom}"` });
+  res.send(contenu);
 };
 
 export const deciderEntreprise: RequestHandler<{ id: string }> = async (req, res) => {
