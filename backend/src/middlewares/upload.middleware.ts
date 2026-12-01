@@ -1,7 +1,3 @@
-import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import { open, unlink } from 'node:fs/promises';
-import path from 'node:path';
 import type { RequestHandler } from 'express';
 import multer from 'multer';
 import { env } from '../config/env.js';
@@ -10,7 +6,7 @@ import { badRequest, tooLarge, unsupportedMediaType } from '../utils/errors.js';
 export const TAILLE_MAX_JUSTIFICATIF = 5 * 1024 * 1024;
 
 // Type MIME accepté → extension enregistrée et signature attendue en tête de fichier.
-const TYPES_JUSTIFICATIF: Record<string, { ext: string; signature: (b: Buffer) => boolean }> = {
+export const TYPES_JUSTIFICATIF: Record<string, { ext: string; signature: (b: Buffer) => boolean }> = {
   'application/pdf': { ext: '.pdf', signature: (b) => b.subarray(0, 5).toString('latin1') === '%PDF-' },
   'image/jpeg': { ext: '.jpg', signature: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   'image/png': {
@@ -23,63 +19,64 @@ const TYPES_JUSTIFICATIF: Record<string, { ext: string; signature: (b: Buffer) =
   },
 };
 
-export const SOUS_DOSSIER_JUSTIFICATIFS = 'justificatifs';
-const dossier = path.resolve(env.UPLOAD_DIR, SOUS_DOSSIER_JUSTIFICATIFS);
+const TYPES_PHOTO = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-const recepteur = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => {
-      mkdirSync(dossier, { recursive: true });
-      cb(null, dossier);
+/** Réception en mémoire (5 Mo au plus) : le fichier part ensuite vers le service de stockage. */
+function recepteur(champ: string, tailleMax: number, accepte: (type: string) => boolean, messageType: string, messageTaille: string): RequestHandler {
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: tailleMax, files: 1 },
+    fileFilter: (_req, file, cb) => {
+      if (accepte(file.mimetype)) cb(null, true);
+      else cb(unsupportedMediaType(messageType));
     },
-    // Nom aléatoire : le nom d'origine n'est jamais réutilisé côté disque.
-    filename: (_req, file, cb) => cb(null, `${randomUUID()}${TYPES_JUSTIFICATIF[file.mimetype]!.ext}`),
-  }),
-  limits: { fileSize: TAILLE_MAX_JUSTIFICATIF, files: 1 },
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype in TYPES_JUSTIFICATIF) cb(null, true);
-    else cb(unsupportedMediaType('Justificatif attendu au format PDF, JPEG, PNG ou WebP'));
-  },
-}).single('justificatif');
+  }).single(champ);
 
-const recevoir: RequestHandler = (req, res, next) => {
-  recepteur(req, res, (err: unknown) => {
-    if (err instanceof multer.MulterError) {
-      next(
-        err.code === 'LIMIT_FILE_SIZE'
-          ? tooLarge('Le justificatif dépasse 5 Mo')
-          : badRequest(`Envoi invalide : ${err.message}`),
-      );
-      return;
-    }
-    if (err) {
-      next(err);
-      return;
-    }
-    if (!req.file) {
-      next(badRequest('Fichier « justificatif » manquant (multipart/form-data)'));
-      return;
-    }
-    next();
-  });
-};
+  return (req, res, next) => {
+    upload(req, res, (err: unknown) => {
+      if (err instanceof multer.MulterError) {
+        next(err.code === 'LIMIT_FILE_SIZE' ? tooLarge(messageTaille) : badRequest(`Envoi invalide : ${err.message}`));
+        return;
+      }
+      if (err) {
+        next(err);
+        return;
+      }
+      if (!req.file) {
+        next(badRequest(`Fichier « ${champ} » manquant (multipart/form-data)`));
+        return;
+      }
+      next();
+    });
+  };
+}
+
+const recevoirJustificatif = recepteur(
+  'justificatif',
+  TAILLE_MAX_JUSTIFICATIF,
+  (type) => type in TYPES_JUSTIFICATIF,
+  'Justificatif attendu au format PDF, JPEG, PNG ou WebP',
+  'Le justificatif dépasse 5 Mo',
+);
 
 /** Le type MIME vient du client : on contrôle aussi les premiers octets du fichier. */
-const verifierSignature: RequestHandler = async (req, _res, next) => {
+const verifierSignature: RequestHandler = (req, _res, next) => {
   const fichier = req.file!;
-  const descripteur = await open(fichier.path, 'r');
-  const entete = Buffer.alloc(12);
-  try {
-    await descripteur.read(entete, 0, entete.length, 0);
-  } finally {
-    await descripteur.close();
-  }
-  if (!TYPES_JUSTIFICATIF[fichier.mimetype]!.signature(entete)) {
-    await unlink(fichier.path).catch(() => {});
+  if (!TYPES_JUSTIFICATIF[fichier.mimetype]!.signature(fichier.buffer.subarray(0, 12))) {
     next(unsupportedMediaType('Le contenu du fichier ne correspond pas à son type'));
     return;
   }
   next();
 };
 
-export const televerserJustificatif = [recevoir, verifierSignature];
+export const televerserJustificatif = [recevoirJustificatif, verifierSignature];
+
+/** Une photo par envoi ; le contenu est contrôlé et nettoyé par `nettoyerPhoto`. */
+export const televerserPhoto: RequestHandler = (req, res, next) =>
+  recepteur(
+    'photo',
+    Math.round(env.PHOTO_TAILLE_MAX_MO * 1024 * 1024),
+    (type) => TYPES_PHOTO.has(type),
+    'Photo attendue au format JPEG, PNG ou WebP',
+    `La photo dépasse ${env.PHOTO_TAILLE_MAX_MO} Mo`,
+  )(req, res, next);

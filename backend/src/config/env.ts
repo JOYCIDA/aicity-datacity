@@ -53,13 +53,31 @@ const schema = z.object({
   // 'aucun' : le numéro est seulement contrôlé (14 chiffres, clé de Luhn), jamais vérifié en ligne.
   SIRET_FOURNISSEUR: z.enum(['aucun', 'annuaire']).default('annuaire'),
   SIRET_API_URL: z.string().default('https://recherche-entreprises.api.gouv.fr'),
+  // --- Stockage des fichiers envoyés (justificatifs, photos) ---
+  // 'local' : dossier UPLOAD_DIR du serveur (développement). 'supabase' : Supabase Storage (en ligne,
+  // car les hébergeurs effacent le disque à chaque mise à jour).
+  STOCKAGE_FOURNISSEUR: z.enum(['local', 'supabase']).default('local'),
+  SUPABASE_URL: z.string().optional(),
+  SUPABASE_SERVICE_KEY: z.string().optional(),
+  SUPABASE_BUCKET_PHOTOS: z.string().default('photos'), // bucket public
+  SUPABASE_BUCKET_JUSTIFICATIFS: z.string().default('justificatifs'), // bucket privé
+  // Adresse publique de l'API : sert à bâtir l'adresse des photos en stockage local.
+  PUBLIC_API_URL: z.string().default('http://localhost:4000'),
+  // Photos d'une offre : nombre maximal et poids maximal d'un envoi (en Mo).
+  PHOTOS_MAX_PAR_OFFRE: z.coerce.number().int().min(1).max(20).default(5),
+  PHOTO_TAILLE_MAX_MO: z.coerce.number().min(0.1).max(20).default(5),
   // Par défaut : « Événements de GPSO publiés sur Open Agenda » (Grand Paris Seine Ouest).
   DATAGOUV_DATASET: z.string().default('5de6fab49ce2e726bfb62c09'),
   DATAGOUV_RESSOURCE: z.string().default('f3e3c20e-4f57-4647-8185-83ade400b490'),
-}).refine((v) => v.TRADUCTION_FOURNISSEUR !== 'deepl' || !!v.DEEPL_API_KEY, {
-  message: 'DEEPL_API_KEY est obligatoire avec TRADUCTION_FOURNISSEUR=deepl',
-  path: ['DEEPL_API_KEY'],
-});
+})
+  .refine((v) => v.TRADUCTION_FOURNISSEUR !== 'deepl' || !!v.DEEPL_API_KEY, {
+    message: 'DEEPL_API_KEY est obligatoire avec TRADUCTION_FOURNISSEUR=deepl',
+    path: ['DEEPL_API_KEY'],
+  })
+  .refine((v) => v.STOCKAGE_FOURNISSEUR !== 'supabase' || (!!v.SUPABASE_URL && !!v.SUPABASE_SERVICE_KEY), {
+    message: 'SUPABASE_URL et SUPABASE_SERVICE_KEY sont obligatoires avec STOCKAGE_FOURNISSEUR=supabase',
+    path: ['SUPABASE_URL'],
+  });
 
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {

@@ -1,19 +1,20 @@
-import { unlink } from 'node:fs/promises';
-import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
-import { SOUS_DOSSIER_JUSTIFICATIFS } from '../middlewares/upload.middleware.js';
+import { TYPES_JUSTIFICATIF } from '../middlewares/upload.middleware.js';
 import * as entrepriseService from '../services/entreprise.service.js';
+import { stockage } from '../storage/index.js';
 
 /** À monter après `televerserJustificatif`, qui garantit la présence et le type de req.file. */
 export const justificatif: RequestHandler = async (req, res) => {
   const fichier = req.file!;
-  const relatif = path.posix.join(SOUS_DOSSIER_JUSTIFICATIFS, fichier.filename);
+  const cle = `justificatifs/${randomUUID()}${TYPES_JUSTIFICATIF[fichier.mimetype]!.ext}`; // nom d'origine jamais réutilisé
+  await stockage.enregistrer(cle, fichier.buffer, fichier.mimetype, 'prive');
   try {
-    const entreprise = await entrepriseService.enregistrerJustificatif(req.utilisateur!.id, relatif);
+    const entreprise = await entrepriseService.enregistrerJustificatif(req.utilisateur!.id, cle);
     res.status(201).json({ entreprise });
   } catch (err) {
     // Pas de fichier orphelin si l'enregistrement échoue.
-    await unlink(fichier.path).catch(() => {});
+    await stockage.supprimer(cle, 'prive');
     throw err;
   }
 };

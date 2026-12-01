@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -13,6 +14,21 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGINS }));
   app.use(express.json({ limit: '1mb' }));
+
+  // Photos en stockage local (développement) : dossier « photos » seulement, jamais les justificatifs.
+  // Les photos sont lues par les autres sites (appli, Pro) : on lève la restriction d'origine de Helmet.
+  if (env.STOCKAGE_FOURNISSEUR === 'local') {
+    app.use(
+      '/uploads/photos',
+      express.static(path.resolve(env.UPLOAD_DIR, 'photos'), {
+        immutable: true,
+        maxAge: '365d',
+        index: false,
+        dotfiles: 'deny',
+        setHeaders: (res) => res.set('Cross-Origin-Resource-Policy', 'cross-origin'),
+      }),
+    );
+  }
 
   app.use('/api', apiRouter);
 

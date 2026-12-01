@@ -10,7 +10,7 @@ import type {
 } from '../schemas/admin.schema.js';
 import { entrepriseDto, offreDto, page, selectionEntreprise, selectionOffre } from '../utils/dto.js';
 import { conflict, invalid, notFound } from '../utils/errors.js';
-import { cheminAbsolu } from './entreprise.service.js';
+import { stockage } from '../storage/index.js';
 
 // Cycle de vie d'un compte entreprise : décision → (statut attendu, nouveau statut).
 const TRANSITIONS_ENTREPRISE: Record<DecisionEntrepriseDto['decision'], [StatutCompte, StatutCompte]> = {
@@ -48,7 +48,11 @@ export async function justificatif(id: string) {
   });
   if (!entreprise) throw notFound('Entreprise introuvable');
   if (!entreprise.justificatifUrl) throw notFound('Aucun justificatif fourni');
-  return cheminAbsolu(entreprise.justificatifUrl);
+  const contenu = await stockage.lire(entreprise.justificatifUrl, 'prive');
+  if (!contenu) throw notFound('Le fichier du justificatif est introuvable');
+  const extension = entreprise.justificatifUrl.split('.').pop() ?? 'bin';
+  const types: Record<string, string> = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+  return { contenu, type: types[extension] ?? 'application/octet-stream', nom: `justificatif-${id}.${extension}` };
 }
 
 /** UC14 : la décision et sa ligne de journal sont écrites dans la même transaction. */
