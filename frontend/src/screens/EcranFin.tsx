@@ -4,7 +4,8 @@ import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import AiCityLogo from '../components/AiCityLogo';
 import CitySkyline from '../components/CitySkyline';
 import { RETOUR_ACCUEIL_SECONDES } from '../config';
-import { sombre, rayons, typo } from '../theme';
+import { sombre, rayons } from '../theme';
+import { useDesign } from '../design';
 import { useTextes } from '../i18n';
 import { useCompte } from '../compte';
 
@@ -14,6 +15,9 @@ type Props = {
 
 export default function EcranFin({ onAccueil }: Props) {
   const t = useTextes();
+  // Sur la borne, tout est agrandi pour être lu à un mètre, comme les autres écrans.
+  const d = useDesign();
+  const cercle = d.px(88);
   // Avec un compte ouvert, on ne prétend pas que tout est effacé.
   const { compte } = useCompte();
   const [reste, setReste] = useState(RETOUR_ACCUEIL_SECONDES);
@@ -29,19 +33,23 @@ export default function EcranFin({ onAccueil }: Props) {
 
   return (
     <View style={styles.ecran}>
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView contentContainerStyle={[styles.page, { padding: d.px(16), gap: d.px(16) }]}>
         <AiCityLogo size="md" dark />
 
-        <Text accessibilityRole="header" style={styles.titre}>
+        <Text accessibilityRole="header" style={[d.typo('affiche'), styles.titre]}>
           {t.fin.titre}
         </Text>
-        <Text style={styles.texte}>{compte ? t.fin.texteCompte : t.fin.texte}</Text>
+        <Text style={[d.typo('corps'), styles.texte, { maxWidth: d.px(460) }]}>
+          {compte ? t.fin.texteCompte : d.mode === 'borne' ? t.fin.texte : t.fin.texteAppli}
+        </Text>
 
         {/* Le lecteur d'écran n'annonce pas chaque seconde : seulement le texte complet. */}
-        <View style={styles.compteur} accessible accessibilityLabel={t.fin.retourAuto(reste)}>
-          <Text style={styles.compteurChiffre}>{reste}</Text>
+        <View
+          style={[styles.compteur, { width: cercle, height: cercle, borderRadius: cercle / 2, marginTop: d.px(8) }]}
+          accessible accessibilityLabel={t.fin.retourAuto(reste)}>
+          <Text style={[d.typo('affiche'), styles.compteurChiffre]}>{reste}</Text>
         </View>
-        <Text style={styles.retourAuto} importantForAccessibility="no-hide-descendants">
+        <Text style={[d.typo('corps'), styles.retourAuto]} importantForAccessibility="no-hide-descendants">
           {t.fin.retourAuto(reste)}
         </Text>
 
@@ -49,14 +57,14 @@ export default function EcranFin({ onAccueil }: Props) {
           onPress={onAccueil}
           accessibilityRole="button"
           accessibilityLabel={t.fin.revenir}
-          style={styles.bouton}
+          style={[styles.bouton, { minHeight: d.px(64), paddingHorizontal: d.px(32), marginTop: d.px(8) }]}
         >
-          <Text style={styles.boutonTexte}>{t.fin.revenir}</Text>
+          <Text style={[d.typo('sousTitre'), styles.boutonTexte]}>{t.fin.revenir}</Text>
         </Pressable>
 
-        <View style={styles.badge}>
-          <ShieldCheck size={18} color={sombre.primaire} />
-          <Text style={styles.badgeTexte}>{compte ? t.fin.badgeCompte : t.fin.badge}</Text>
+        <View style={[styles.badge, { gap: d.px(8), paddingHorizontal: d.px(16), paddingVertical: d.px(10) }]}>
+          <ShieldCheck size={d.px(18)} color={sombre.primaire} />
+          <Text style={[d.typo('legende'), styles.badgeTexte]}>{compte ? t.fin.badgeCompte : t.fin.badge}</Text>
         </View>
       </ScrollView>
 
@@ -67,27 +75,17 @@ export default function EcranFin({ onAccueil }: Props) {
 
 const styles = StyleSheet.create({
   ecran: { flex: 1, backgroundColor: sombre.fond },
-  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16, gap: 16 },
-  titre: { ...typo.affiche, color: sombre.texte, textAlign: 'center' },
-  texte: {
-    ...typo.corps,
-    color: sombre.texteSecondaire,
-    textAlign: 'center',
-    maxWidth: 460,
-  },
+  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  titre: { color: sombre.texte, textAlign: 'center' },
+  texte: { color: sombre.texteSecondaire, textAlign: 'center' },
   compteur: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
     borderWidth: 3,
     borderColor: sombre.primaire,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
   },
-  compteurChiffre: { ...typo.affiche, color: sombre.texte, fontVariant: ['tabular-nums'] },
+  compteurChiffre: { color: sombre.texte, fontVariant: ['tabular-nums'] },
   retourAuto: {
-    ...typo.corps,
     color: sombre.texteSecondaire,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
@@ -95,23 +93,17 @@ const styles = StyleSheet.create({
   bouton: {
     flexDirection: 'row',
     gap: 10,
-    minHeight: 64,
-    paddingHorizontal: 32,
     borderRadius: rayons.s,
     backgroundColor: sombre.primaire,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
   },
-  boutonTexte: { ...typo.sousTitre, color: sombre.surPrimaire },
+  boutonTexte: { color: sombre.surPrimaire },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
     borderRadius: rayons.s,
     backgroundColor: sombre.carte,
   },
-  badgeTexte: { flexShrink: 1, ...typo.legende, color: sombre.texteSecondaire },
+  badgeTexte: { flexShrink: 1, color: sombre.texteSecondaire },
 });

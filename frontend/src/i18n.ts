@@ -189,6 +189,8 @@ const FR = {
     terminerA11y: 'Terminer ma session et effacer mes choix',
     titre: 'Bonne découverte !',
     texte: "Ta session est terminée. Toutes tes données ont été effacées. La borne reviendra à l’accueil dans quelques secondes.",
+    // Hors borne (téléphone, site) : pas de « borne » dans le texte.
+    texteAppli: "Ta session est terminée. Toutes tes données ont été effacées. Retour à l’accueil dans quelques secondes.",
     retourAuto: (s: number) => `Retour automatique dans ${s} seconde${s > 1 ? 's' : ''}`,
     revenir: "Revenir à l’accueil",
     // Compte ouvert (téléphone) : la session se termine, mais le compte garde favoris, préférences et recherches.
@@ -470,6 +472,7 @@ const EN: Textes = {
     terminerA11y: 'Finish my session and erase my answers',
     titre: 'Enjoy your outing!',
     texte: 'Your session is over. All your data has been erased. The kiosk will return to the home screen in a few seconds.',
+    texteAppli: 'Your session is over. All your data has been erased. Back to the home screen in a few seconds.',
     retourAuto: (s) => `Back to home in ${s} second${s > 1 ? 's' : ''}`,
     revenir: 'Back to home',
     texteCompte: 'Your session is over. Your favourites, preferences and searches stay in your account.',
