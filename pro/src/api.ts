@@ -107,6 +107,18 @@ export type Statistiques = {
 
 export type Page<T> = { elements: T[]; total: number; page: number; taille: number };
 
+// Une décision du journal de modération (backend/src/services/moderation.service.ts).
+// Offre ou entreprise supprimée depuis : null, la décision reste au journal.
+export type EntreeJournal = {
+  id: string;
+  decision: DecisionEntreprise;
+  motif: string | null;
+  creeLe: string;
+  admin: { id: string; email: string };
+  offre: { id: string; titre: string } | null;
+  entreprise: { id: string; nom: string } | null;
+};
+
 // Signalement anonyme d'un habitant sur une offre (backend/src/services/signalement.service.ts).
 export type MotifSignalement =
   | 'HORAIRES_ERRONES'
@@ -294,6 +306,15 @@ export const admin = {
       method: 'PATCH',
       body: JSON.stringify({ misEnAvant, ...(misEnAvant && jusqu ? { jusqu } : {}) }),
     }).then((r) => r.offre),
+
+  // Journal de modération, les plus récentes décisions d'abord ; du / au en ISO.
+  journal: (q: { decision: DecisionEntreprise | null; du: string | null; au: string | null; page: number; taille: number }) => {
+    const p = new URLSearchParams({ page: String(q.page), taille: String(q.taille) });
+    if (q.decision) p.set('decision', q.decision);
+    if (q.du) p.set('du', q.du);
+    if (q.au) p.set('au', q.au);
+    return requete<Page<EntreeJournal>>(`/admin/journal?${p}`);
+  },
 
   // Signalements des habitants, les plus récents d'abord.
   signalements: (q: { traite: boolean; page: number; taille: number }) =>

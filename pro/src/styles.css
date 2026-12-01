@@ -1844,6 +1844,38 @@ fieldset.champ legend {
   border-radius: var(--rayon);
   background: var(--fond);
 }
+/* ——— Journal de modération ——— */
+.journal-periode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--e-l);
+}
+.journal-periode .champ {
+  margin: 0;
+}
+.journal-periode-boutons {
+  display: flex;
+  align-items: center;
+  gap: var(--e-l);
+  min-height: 48px;
+}
+.journal-cible {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--e-xs);
+}
+.journal-cible svg {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--texte-secondaire);
+}
+.journal-date {
+  white-space: nowrap;
+}
+.journal-motif {
+  max-width: 420px;
+}
 .signalement-commentaire svg {
   flex-shrink: 0;
   margin-top: 4px;
