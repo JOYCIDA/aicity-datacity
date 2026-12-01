@@ -21,6 +21,7 @@ import { useTextes } from '../i18n';
 import { useCompte } from '../compte';
 import { useDesign } from '../design';
 import BoutonTerminer from '../components/BoutonTerminer';
+import GaleriePhotos from '../components/GaleriePhotos';
 import QrCode from '../components/QrCode';
 import { creneauAgenda, evenementQr, fichierIcs, lienGoogleAgenda, nomFichierIcs } from '../utils/agenda';
 
@@ -198,7 +199,15 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
     <ScrollView style={styles.ecran} contentContainerStyle={[styles.page, large && { padding: d.px(espace.xxl) }]}>
       <View style={[styles.colonne, large && styles.colonneLarge]}>
         <View>
-          {activite.photo_url ? (
+          {activite.photos.length > 1 ? (
+            <GaleriePhotos
+              photos={activite.photos}
+              alt={activite.photo_alt}
+              titre={activite.titre}
+              hauteur={hauteurPhoto}
+              arrondi={large}
+            />
+          ) : activite.photo_url ? (
             <Image
               source={{ uri: activite.photo_url }}
               resizeMode="cover"
