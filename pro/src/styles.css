@@ -961,6 +961,64 @@ a {
   overflow-wrap: anywhere;
 }
 
+/* Photos d'une offre : vignettes, étiquette « Couverture » ou « Refusée », bouton Retirer */
+.photos-grille {
+  list-style: none;
+  margin: 0 0 var(--e-m);
+  padding: 0;
+  display: grid;
+  /* deux par ligne sur téléphone, plus sur grand écran */
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr));
+  gap: var(--e-m);
+}
+.photo-tuile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-xs);
+}
+.photo-cadre {
+  position: relative;
+  border-radius: var(--rayon);
+  overflow: hidden;
+  border: 1px solid var(--trait);
+  background: var(--fond);
+}
+.photo-tuile-refusee .photo-cadre {
+  border: 2px solid var(--erreur);
+}
+.photo-cadre img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.photo-etiquette {
+  position: absolute;
+  top: var(--e-xs);
+  left: var(--e-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-xs);
+  padding: 2px var(--e-s);
+  border-radius: 999px;
+  background: var(--nuit);
+  color: var(--sur-nuit);
+  font-size: 13px;
+  font-weight: 600;
+}
+.photo-etiquette-refusee {
+  background: var(--erreur-fond);
+  color: var(--erreur);
+}
+.photo-tuile .bouton {
+  justify-content: center;
+}
+.photos-refus {
+  margin: var(--e-s) 0 0;
+  padding-left: var(--e-l);
+  color: var(--erreur);
+}
+
 .lien-fleche {
   display: inline-flex;
   align-items: center;
@@ -1408,6 +1466,22 @@ fieldset.champ legend {
 }
 .detail-photo figcaption {
   padding: var(--e-s) var(--e-l);
+}
+/* Autres photos de l'offre, sous la photo de couverture */
+.detail-galerie {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--e-s);
+}
+.detail-galerie img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--rayon);
 }
 .detail-photo-vide {
   display: flex;

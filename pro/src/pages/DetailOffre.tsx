@@ -17,9 +17,10 @@ function formaterDuree(minutes: number) {
 
 function Contenu({ offre, remplacer }: { offre: Offre; remplacer: (o: Offre) => void }) {
   const { utilisateur } = useAuth();
-  const annonce = (useLocation().state as { annonce?: string } | null)?.annonce;
-  const [message, setMessage] = useState<{ type: 'succes' | 'erreur'; texte: string } | null>(
-    annonce ? { type: 'succes', texte: annonce } : null,
+  const etat = useLocation().state as { annonce?: string; annonceType?: 'alerte' } | null;
+  const annonce = etat?.annonce;
+  const [message, setMessage] = useState<{ type: 'succes' | 'erreur' | 'alerte'; texte: string } | null>(
+    annonce ? { type: etat?.annonceType ?? 'succes', texte: annonce } : null,
   );
   const [enCours, setEnCours] = useState(false);
   const compteActif = utilisateur?.entreprise?.statut === 'ACTIF';
@@ -113,6 +114,15 @@ function Contenu({ offre, remplacer }: { offre: Offre; remplacer: (o: Offre) => 
             )}
             {offre.photoCredit && <figcaption className="t-legende secondaire">{offre.photoCredit}</figcaption>}
           </figure>
+          {(offre.photos?.length ?? 0) > 1 && (
+            <ul className="detail-galerie" aria-label="Toutes les photos de l’offre">
+              {offre.photos!.map((p, i) => (
+                <li key={p.id}>
+                  <img src={p.url} alt={p.url === offre.photoUrl ? (offre.photoAlt ?? '') : `Photo ${i + 1} de l’offre`} loading="lazy" />
+                </li>
+              ))}
+            </ul>
+          )}
 
           <section className="carte bloc" aria-labelledby="titre-texte">
             <h2 id="titre-texte" className="t-sous-titre">

@@ -58,6 +58,8 @@ export type Offre = {
   misEnAvant?: boolean;
   misEnAvantJusqu?: string | null;
   entreprise?: { id: string; nom: string } | null; // vue administration
+  // Photos envoyées (5 au plus) ; la première sert de couverture (photoUrl).
+  photos?: { id: string; url: string }[];
   titreEn: string | null;
   descriptionEn: string | null;
   lieuEn: string | null;
@@ -229,6 +231,16 @@ export const api = {
 
   creerOffre: (donnees: NouvelleOffre) =>
     requete<{ offre: Offre }>('/entreprise/offres', { method: 'POST', body: JSON.stringify(donnees) }).then((r) => r.offre),
+
+  // Une photo par envoi (JPEG, PNG ou WebP, 5 Mo). Ajouter ou retirer une photo renvoie l'offre en vérification.
+  ajouterPhoto: (id: string, fichier: File) => {
+    const formulaire = new FormData();
+    formulaire.append('photo', fichier);
+    return requete<{ offre: Offre }>(`/entreprise/offres/${id}/photos`, { method: 'POST', body: formulaire }).then((r) => r.offre);
+  },
+
+  retirerPhoto: (id: string, photoId: string) =>
+    requete<{ offre: Offre }>(`/entreprise/offres/${id}/photos/${photoId}`, { method: 'DELETE' }).then((r) => r.offre),
 
   // Pause et réactivation : seulement entre VALIDE et EN_PAUSE (règle du backend).
   changerStatutOffre: (id: string, statut: 'EN_PAUSE' | 'VALIDE') =>
