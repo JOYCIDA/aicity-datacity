@@ -107,6 +107,25 @@ export type Statistiques = {
 
 export type Page<T> = { elements: T[]; total: number; page: number; taille: number };
 
+// Bornes de la ville (backend/src/services/borne.service.ts).
+export type StatutBorne = 'ACTIVE' | 'HORS_LIGNE' | 'DESACTIVEE';
+
+export type DonneesBorne = { nom: string; emplacement: string; latitude: number; longitude: number };
+
+export type Borne = DonneesBorne & {
+  id: string;
+  statut: StatutBorne;
+  dernierPing: string | null;
+  sessionsEnCours: number;
+  silenceSecondes: number | null; // depuis le dernier signal (supervision)
+};
+
+export type SupervisionBornes = {
+  seuilSilenceSecondes: number;
+  resume: Record<StatutBorne, number> & { sessionsEnCours: number };
+  bornes: Borne[]; // hors ligne d'abord
+};
+
 // Une décision du journal de modération (backend/src/services/moderation.service.ts).
 // Offre ou entreprise supprimée depuis : null, la décision reste au journal.
 export type EntreeJournal = {
@@ -306,6 +325,20 @@ export const admin = {
       method: 'PATCH',
       body: JSON.stringify({ misEnAvant, ...(misEnAvant && jusqu ? { jusqu } : {}) }),
     }).then((r) => r.offre),
+
+  // Bornes : état, dernier signal et sessions en cours.
+  supervisionBornes: () => requete<SupervisionBornes>('/admin/bornes/supervision'),
+
+  // La clé n'est renvoyée qu'à la création (ou au renouvellement) : elle ne pourra plus être relue.
+  creerBorne: (d: DonneesBorne) =>
+    requete<{ borne: Borne; cle: string }>('/admin/bornes', { method: 'POST', body: JSON.stringify(d) }),
+
+  // Désactiver ferme aussi les sessions en cours de la borne.
+  modifierBorne: (id: string, d: Partial<DonneesBorne> & { statut?: StatutBorne }) =>
+    requete<{ borne: Borne }>(`/admin/bornes/${id}`, { method: 'PATCH', body: JSON.stringify(d) }).then((r) => r.borne),
+
+  // Nouvelle clé : l'ancienne cesse aussitôt de fonctionner.
+  renouvelerCleBorne: (id: string) => requete<{ borne: Borne; cle: string }>(`/admin/bornes/${id}/cle`, { method: 'POST' }),
 
   // Journal de modération, les plus récentes décisions d'abord ; du / au en ISO.
   journal: (q: { decision: DecisionEntreprise | null; du: string | null; au: string | null; page: number; taille: number }) => {

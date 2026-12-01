@@ -1844,6 +1844,99 @@ fieldset.champ legend {
   border-radius: var(--rayon);
   background: var(--fond);
 }
+/* ——— Bornes ——— */
+.page-entete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-m);
+}
+.borne {
+  padding: var(--e-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-l);
+}
+.borne-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--e-m);
+}
+.borne-lieu {
+  display: flex;
+  align-items: center;
+  gap: var(--e-xs);
+  margin-top: var(--e-xs);
+}
+.borne-lieu svg {
+  flex-shrink: 0;
+}
+.borne-infos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-l) var(--e-xxl);
+  margin: 0;
+}
+.borne-infos dd {
+  margin: 0;
+}
+.bornes-champs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--e-l);
+}
+.tuile-libelle {
+  display: flex;
+  align-items: center;
+  gap: var(--e-xs);
+}
+.panneau-cle {
+  padding: var(--e-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-m);
+  border-color: var(--alerte);
+  background: var(--alerte-fond);
+}
+.panneau-cle h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--e-s);
+}
+.panneau-cle-valeur {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-m);
+}
+.panneau-cle-valeur code {
+  flex: 1 1 280px;
+  padding: var(--e-m);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--surface);
+  font-size: 15px;
+  word-break: break-all;
+  user-select: all;
+}
+@media (max-width: 720px) {
+  .borne,
+  .panneau-cle {
+    padding: var(--e-l);
+  }
+  .bornes-champs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tuiles-compactes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--e-m);
+  }
+  .tuiles-compactes .tuile-stat {
+    padding: var(--e-l);
+  }
+}
+
 /* ——— Journal de modération ——— */
 .journal-periode {
   display: flex;
