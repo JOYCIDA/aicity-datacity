@@ -13,6 +13,7 @@ import Bornes from './pages/Bornes';
 import Connexion from './pages/Connexion';
 import Entreprise from './pages/Entreprise';
 import Entreprises from './pages/Entreprises';
+import Imports from './pages/Imports';
 import Introuvable from './pages/Introuvable';
 import Journal from './pages/Journal';
 import Offres from './pages/Offres';
@@ -39,6 +40,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="signalements" element={<Signalements />} />
             <Route path="journal" element={<Journal />} />
             <Route path="bornes" element={<Bornes />} />
+            <Route path="imports" element={<Imports />} />
           </Route>
           <Route path="*" element={<Introuvable />} />
         </Routes>

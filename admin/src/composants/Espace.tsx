@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Building2, Flag, LogOut, Monitor, ScrollText, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Building2, DatabaseZap, Flag, LogOut, Monitor, ScrollText, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Logo } from './Logo';
 import { PiedDePage } from './PiedDePage';
@@ -13,6 +13,7 @@ const MENU: Entree[] = [
   { chemin: '/signalements', libelle: 'Signalements', icone: Flag },
   { chemin: '/journal', libelle: 'Journal', icone: ScrollText },
   { chemin: '/bornes', libelle: 'Bornes', icone: Monitor },
+  { chemin: '/imports', libelle: 'Imports', icone: DatabaseZap },
 ];
 
 // Initiales de l'adresse e-mail dans la pastille (« moderation@aicity.fr » → « M »).

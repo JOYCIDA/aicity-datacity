@@ -94,6 +94,33 @@ export type SupervisionBornes = {
   bornes: Borne[]; // hors ligne d'abord
 };
 
+// Imports des données publiques (backend/src/services/import.service.ts).
+export type CodeSource = 'parisopendata' | 'openagenda' | 'datagouv';
+export type SourceImport = 'PARIS_OPEN_DATA' | 'OPENAGENDA' | 'DATA_GOUV';
+export type StatutImport = 'EN_COURS' | 'TERMINE' | 'ECHEC';
+
+export type RapportImport = {
+  id: string;
+  source: SourceImport;
+  debutLe: string;
+  finLe: string | null;
+  statut: StatutImport;
+  message: string | null; // résumé (reçus, ignorés, rejets) ou cause de l'échec
+  nbCrees: number;
+  nbMisAJour: number;
+  nbRejetes: number;
+};
+
+// État d'une source : alerte si non configurée, dernier import en échec ou aucun succès depuis 26 h.
+export type EtatSourceImport = {
+  code: CodeSource;
+  source: SourceImport;
+  configuree: boolean;
+  alerte: string | null;
+  dernier: RapportImport | null;
+  dernierSucces: RapportImport | null;
+};
+
 // Une décision du journal de modération (backend/src/services/moderation.service.ts).
 // Offre ou entreprise supprimée depuis : null, la décision reste au journal.
 export type EntreeJournal = {
@@ -274,6 +301,21 @@ export const admin = {
       method: 'PATCH',
       body: JSON.stringify({ traite }),
     }).then((r) => r.signalement),
+
+  // Imports : dernier rapport de chaque source, dans l'ordre de l'import nocturne.
+  derniersImports: () => requete<{ sources: EtatSourceImport[] }>('/admin/imports/derniers').then((r) => r.sources),
+
+  // Historique des imports, les plus récents d'abord.
+  imports: (q: { source: SourceImport | null; page: number; taille: number }) => {
+    const p = new URLSearchParams({ page: String(q.page), taille: String(q.taille) });
+    if (q.source) p.set('source', q.source);
+    return requete<Page<RapportImport>>(`/admin/imports?${p}`);
+  },
+
+  // Répond tout de suite (202) : l'import continue sur le serveur. 409 si la source n'est pas
+  // configurée ou si un import de cette source est déjà en cours.
+  lancerImport: (code: CodeSource) =>
+    requete<{ rapport: RapportImport }>(`/admin/imports/${code}/lancer`, { method: 'POST' }).then((r) => r.rapport),
 
   // Le justificatif est protégé par le jeton : on le télécharge, puis on l'ouvre depuis la mémoire du navigateur.
   justificatif: async (id: string): Promise<Blob> => {
