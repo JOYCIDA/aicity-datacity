@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Flag, MessageSquareText } from 'lucide-react';
-import { admin, ErreurApi, type MotifSignalement, type Page, type Signalement } from '../../api';
-import { Alerte } from '../../composants/Alerte';
-import { formaterDateHeure, LIBELLES_STATUT_OFFRE } from '../../format';
+import { admin, ErreurApi, type MotifSignalement, type Page, type Signalement } from '../api';
+import { Alerte } from '../composants/Alerte';
+import { formaterDateHeure, LIBELLES_STATUT_OFFRE } from '../format';
 
 const TAILLE = 20;
 

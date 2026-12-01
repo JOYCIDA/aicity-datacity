@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Check, Copy, KeyRound, MapPin, Monitor, Plus, RefreshCw, Users } from 'lucide-react';
-import { admin, ErreurApi, type Borne, type DonneesBorne, type StatutBorne, type SupervisionBornes } from '../../api';
-import { Alerte } from '../../composants/Alerte';
-import { Champ } from '../../composants/Champ';
-import { formaterDateHeure } from '../../format';
+import { admin, ErreurApi, type Borne, type DonneesBorne, type StatutBorne, type SupervisionBornes } from '../api';
+import { Alerte } from '../composants/Alerte';
+import { Champ } from '../composants/Champ';
+import { formaterDateHeure } from '../format';
 
 const ETATS: Record<StatutBorne, { libelle: string; classe: string }> = {
   ACTIVE: { libelle: 'En ligne', classe: 'statut-actif' },
