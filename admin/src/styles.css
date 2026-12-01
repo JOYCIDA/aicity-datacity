@@ -1947,6 +1947,48 @@ fieldset.champ legend {
   }
 }
 
+/* ——— Imports des données publiques ——— */
+.imports-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--e-l);
+}
+.import-source {
+  padding: var(--e-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-l);
+}
+.import-source .moderation-actions {
+  margin-top: auto;
+}
+.import-chiffres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--e-m);
+  margin: 0;
+}
+.import-chiffres dd {
+  margin: 0;
+}
+.sans-coupure {
+  white-space: nowrap;
+}
+.import-details {
+  max-width: 420px;
+}
+.import-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-l);
+  margin-top: var(--e-xl);
+}
+@media (max-width: 720px) {
+  .import-source {
+    padding: var(--e-l);
+  }
+}
+
 /* ——— Journal de modération ——— */
 .journal-periode {
   display: flex;
