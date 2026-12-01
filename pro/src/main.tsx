@@ -25,6 +25,7 @@ import AdminEntreprises from './pages/admin/Entreprises';
 import AdminOffres from './pages/admin/Offres';
 import AdminSignalements from './pages/admin/Signalements';
 import AdminJournal from './pages/admin/Journal';
+import AdminBornes from './pages/admin/Bornes';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -65,6 +66,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="offres" element={<AdminOffres />} />
             <Route path="signalements" element={<AdminSignalements />} />
             <Route path="journal" element={<AdminJournal />} />
+            <Route path="bornes" element={<AdminBornes />} />
           </Route>
           <Route path="*" element={<Introuvable />} />
         </Routes>
