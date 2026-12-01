@@ -62,6 +62,8 @@ export type Offre = {
   // Mise en avant (« Sponsorisé ») décidée par l'administration, éventuellement jusqu'à une date.
   misEnAvant?: boolean;
   misEnAvantJusqu?: string | null;
+  // Photos envoyées par l'entreprise (5 au plus) ; la couverture est photoUrl.
+  photos?: { id: string; url: string }[];
   entreprise?: { id: string; nom: string } | null; // vue administration
   titreEn: string | null;
   descriptionEn: string | null;
