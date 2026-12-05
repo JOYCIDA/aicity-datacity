@@ -14,20 +14,33 @@ type Props = {
 };
 
 const NOMBRE = 10;
+// Rayons essayés tour à tour : loin du centre de Paris (banlieue), peu d'offres tiennent dans 3 km.
+const RAYONS_M = [3000, 8000, 20000];
 const MINIMUM = 4; // en dessous, la rangée ferait vide : on ne l'affiche pas
 const SEMAINE_MS = 7 * 24 * 3600 * 1000;
 
-// Offres avec photo, ouvertes maintenant ou dans la semaine, en alternant les catégories.
+// Offres avec photo. En tête : les offres mises en avant, puis celles publiées par les entreprises
+// (AiCity Pro), même si elles commencent dans plus d'une semaine (jusqu'à deux mois). Ensuite, les
+// offres ouvertes maintenant ou dans la semaine, en alternant les catégories.
+const HORIZON_ENTREPRISES_MS = 60 * 24 * 3600 * 1000;
+
 export function choisirDecouvertes(offres: OffreApi[], maintenant = Date.now()): OffreApi[] {
+  const choix: OffreApi[] = [];
+  const dejaVu = (o: OffreApi) => choix.some((x) => x.id === o.id || x.titre === o.titre);
+
+  const prioritaires = offres
+    .filter((o) => o.photoUrl && (o.misEnAvant || o.entreprise) && Date.parse(o.debut) <= maintenant + HORIZON_ENTREPRISES_MS)
+    .sort((a, b) => Number(!!b.misEnAvant) - Number(!!a.misEnAvant)); // le tri est stable : l'ordre du serveur est gardé sinon
+  for (const o of prioritaires) if (choix.length < NOMBRE && !dejaVu(o)) choix.push(o);
+
   const parCategorie = new Map<string, OffreApi[]>();
   for (const o of offres) {
-    if (!o.photoUrl || Date.parse(o.debut) > maintenant + SEMAINE_MS) continue;
+    if (!o.photoUrl || Date.parse(o.debut) > maintenant + SEMAINE_MS || dejaVu(o)) continue;
     const liste = parCategorie.get(o.categorie.code) ?? [];
     if (!liste.some((x) => x.titre === o.titre)) liste.push(o);
     parCategorie.set(o.categorie.code, liste);
   }
   const files = [...parCategorie.values()];
-  const choix: OffreApi[] = [];
   for (let rang = 0; choix.length < NOMBRE && files.some((f) => f.length > rang); rang++) {
     for (const f of files) if (f[rang] && choix.length < NOMBRE) choix.push(f[rang]);
   }
@@ -45,8 +58,12 @@ export default function Decouvertes({ langue, echelle, onOuvrir }: Props) {
       try {
         // Aucune demande d'autorisation sur l'accueil : position réelle seulement si déjà permise.
         const position = (await positionSansDemander()) ?? POSITION_PAR_DEFAUT;
-        const liste = await chargerOffresDecouverte(position.latitude, position.longitude);
-        if (!annule) setOffres(choisirDecouvertes(liste));
+        let choix: OffreApi[] = [];
+        for (const rayon of RAYONS_M) {
+          choix = choisirDecouvertes(await chargerOffresDecouverte(position.latitude, position.longitude, rayon));
+          if (choix.length >= MINIMUM) break; // assez d'offres : on n'élargit pas davantage
+        }
+        if (!annule) setOffres(choix);
       } catch {
         if (!annule) setOffres([]); // rangée facultative : en cas d'erreur, l'accueil reste utilisable
       }

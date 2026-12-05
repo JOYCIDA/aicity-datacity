@@ -195,9 +195,9 @@ export function chargerSynthese(latitude: number, longitude: number, rayonM: num
 }
 
 // Accueil « À découvrir » : une seule page d'offres autour d'un point.
-export async function chargerOffresDecouverte(latitude: number, longitude: number): Promise<OffreApi[]> {
+export async function chargerOffresDecouverte(latitude: number, longitude: number, rayonM = 3000): Promise<OffreApi[]> {
   const r = await requete<{ elements: OffreApi[] }>(
-    `/citoyen/offres?latitude=${latitude}&longitude=${longitude}&rayonM=3000&taille=200&page=1&langue=${langue}`,
+    `/citoyen/offres?latitude=${latitude}&longitude=${longitude}&rayonM=${rayonM}&taille=200&page=1&langue=${langue}`,
   );
   return r.elements;
 }
