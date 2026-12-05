@@ -38,6 +38,16 @@ const sponsorisee = (o: Offre) => !!o.misEnAvant && (!o.misEnAvantJusqu || new D
 
 type Message = { type: 'succes' | 'erreur'; texte: string };
 
+// Toutes les photos à vérifier, la couverture d'abord (elle peut être une ancienne photo par adresse).
+function photosAVerifier(offre: Offre) {
+  const envoyees = (offre.photos ?? []).map((p) => p.url);
+  if (!offre.photoUrl) return envoyees;
+  return [offre.photoUrl, ...envoyees.filter((u) => u !== offre.photoUrl)];
+}
+
+// Le crédit saisi commence souvent déjà par « © ».
+const credit = (texte: string) => (/^(©|\(c\))/i.test(texte.trim()) ? texte.trim() : `© ${texte.trim()}`);
+
 function CarteOffre({ offre, onTraitee, onMiseAJour }: { offre: Offre; onTraitee: (m: Message) => void; onMiseAJour: (o: Offre, m: Message) => void }) {
   const id = useId();
   const formulaire = useRef<HTMLFormElement>(null);
@@ -50,6 +60,7 @@ function CarteOffre({ offre, onTraitee, onMiseAJour }: { offre: Offre; onTraitee
   const [enCours, setEnCours] = useState(false);
   const [toutLire, setToutLire] = useState(false);
   const Icone = ICONES_CATEGORIE[offre.categorie.code];
+  const photos = photosAVerifier(offre);
   const aujourdhui = new Date().toISOString().slice(0, 10);
 
   const ouvrir = (a: 'refus' | 'avant') => {
@@ -84,6 +95,12 @@ function CarteOffre({ offre, onTraitee, onMiseAJour }: { offre: Offre; onTraitee
     ev.preventDefault();
     if (motif.trim().length < 5) {
       setErreurMotif('Expliquez le refus en quelques mots (5 caractères au minimum) : l’entreprise lira ce motif.');
+      formulaire.current?.querySelector<HTMLElement>('textarea')?.focus();
+      return;
+    }
+    // Plusieurs photos : l'entreprise doit savoir laquelle retirer.
+    if (photoEnCause && photos.length > 1 && !/photo\s*n?°?\s*\d/i.test(motif)) {
+      setErreurMotif('Indiquez dans le motif quelle photo est en cause (ex. : « photo 2 : personnes reconnaissables »).');
       formulaire.current?.querySelector<HTMLElement>('textarea')?.focus();
       return;
     }
@@ -135,17 +152,36 @@ function CarteOffre({ offre, onTraitee, onMiseAJour }: { offre: Offre; onTraitee
     <article className="carte moderation" aria-labelledby={`${id}-titre`}>
       <div className="moderation-corps">
         <div className="moderation-photo">
-          {offre.photoUrl ? (
-            <a href={offre.photoUrl} target="_blank" rel="noreferrer" aria-label={`Voir la photo de « ${offre.titre} » en grand (nouvel onglet)`}>
-              <img src={offre.photoUrl} alt={offre.photoAlt ?? ''} loading="lazy" />
-            </a>
+          {photos.length > 0 ? (
+            <>
+              <a href={photos[0]} target="_blank" rel="noreferrer" aria-label={`Voir la photo 1 (couverture) de « ${offre.titre} » en grand (nouvel onglet)`}>
+                <img src={photos[0]} alt={offre.photoAlt ?? ''} loading="lazy" />
+              </a>
+              {photos.length > 1 && (
+                <ul className="moderation-photos-autres" aria-label={`Autres photos de « ${offre.titre} »`}>
+                  {photos.slice(1).map((u, i) => (
+                    <li key={u}>
+                      <a href={u} target="_blank" rel="noreferrer" aria-label={`Voir la photo ${i + 2} en grand (nouvel onglet)`}>
+                        <img src={u} alt="" loading="lazy" />
+                        <span className="moderation-photo-numero" aria-hidden="true">
+                          {i + 2}
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="t-legende secondaire">
+                {photos.length > 1 ? `${photos.length} photos · la 1 est la couverture` : '1 photo'}
+              </p>
+            </>
           ) : (
             <div className="moderation-photo-vide">
               {Icone && <Icone size={28} aria-hidden="true" />}
               <span className="t-legende">Sans photo</span>
             </div>
           )}
-          {offre.photoCredit && <p className="t-legende secondaire">© {offre.photoCredit}</p>}
+          {offre.photoCredit && <p className="t-legende secondaire">{credit(offre.photoCredit)}</p>}
         </div>
 
         <div className="moderation-texte">
@@ -239,10 +275,14 @@ function CarteOffre({ offre, onTraitee, onMiseAJour }: { offre: Offre; onTraitee
               </button>
             ))}
           </div>
-          {offre.photoUrl && (
+          {photos.length > 0 && (
             <label className="case">
               <input type="checkbox" checked={photoEnCause} onChange={(e) => setPhotoEnCause(e.target.checked)} />
-              <span>La photo est en cause : l’entreprise devra la remplacer ou la retirer avant de renvoyer l’offre.</span>
+              <span>
+                {photos.length > 1
+                  ? 'Une photo est en cause : indiquez son numéro dans le motif. L’entreprise devra la retirer ou la remplacer avant de renvoyer l’offre.'
+                  : 'La photo est en cause : l’entreprise devra la remplacer ou la retirer avant de renvoyer l’offre.'}
+              </span>
             </label>
           )}
           <div className="moderation-actions">

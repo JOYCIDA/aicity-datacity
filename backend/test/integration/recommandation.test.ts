@@ -63,7 +63,7 @@ describe.skipIf(!baseDisponible)('recommandation (UC2) et fiche (UC8)', () => {
 
   afterAll(() => prismaTest.$disconnect());
 
-  it('60 min autour d’un point de Paris : au plus 5 résultats, triés, sans élargissement', async () => {
+  it('60 min autour d’un point de Paris : toutes les offres éligibles (jusqu’à 20), triées, sans élargissement', async () => {
     // creeLe explicite : à score égal, la plus récente passe devant la plus proche (RG13).
     for (const [i, m] of [100, 200, 300, 400, 500, 600, 700].entries()) {
       await creerOffre(`proche-${i}`, m, { creeLe: new Date(Date.UTC(2026, 9, 1 + i)) });
@@ -77,21 +77,24 @@ describe.skipIf(!baseDisponible)('recommandation (UC2) et fiche (UC8)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ elargie: false, rayonM: 1000 });
-    expect(res.body.resultats).toHaveLength(5);
+        // 7 offres proches + 1 payante dans le rayon : toutes sont proposées (plafond : NB_RESULTATS).
+    expect(res.body.resultats).toHaveLength(8);
+    expect(res.body.resultats.length).toBeLessThanOrEqual(20);
     const scores = res.body.resultats.map((r: { score: number }) => r.score);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
-    expect(res.body.resultats.map((r: { rang: number }) => r.rang)).toEqual([1, 2, 3, 4, 5]);
+    expect(res.body.resultats.map((r: { rang: number }) => r.rang)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     // Sans catégorie ni préférence, pas de points « envies » : 100 à 600 m (≤ 10 min) valent
     // 6 points, 700 m (11 min) en vaut 5 ; les ex æquo sont départagés par fraîcheur.
-    expect(res.body.resultats.map((r: { offre: { titre: string } }) => r.offre.titre)).toEqual([
-      'proche-5', 'proche-4', 'proche-3', 'proche-2', 'proche-1',
+        expect(res.body.resultats.slice(0, 6).map((r: { offre: { titre: string } }) => r.offre.titre)).toEqual([
+      'proche-5', 'proche-4', 'proche-3', 'proche-2', 'proche-1', 'proche-0',
     ]);
     expect(res.body.resultats[0]).toMatchObject({ score: 6, scoreMax: 9, trajetMinutes: 10, distanceM: 600 });
     expect(res.body.resultats[0].explication).toBe(
       'À 10 min à pied · gratuit · accessible dès votre arrivée · il vous restera 30 min',
     );
     expect(res.body.resultats[0].offre).not.toHaveProperty('statut');
-    expect(res.body.resultats.map((r: { offre: { titre: string } }) => r.offre.titre)).not.toContain('payante');
+        // La payante, moins bien notée, n'est pas dans les 6 premières.
+    expect(res.body.resultats.slice(0, 6).map((r: { offre: { titre: string } }) => r.offre.titre)).not.toContain('payante');
     expect(duree).toBeLessThan(1500); // ENF-01
   });
 

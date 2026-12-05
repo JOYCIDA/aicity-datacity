@@ -22,6 +22,7 @@ export type OffreApi = {
   photoUrl: string | null;
   photoCredit?: string | null;
   photoAlt?: string | null;
+  photos?: { id: string; url: string }[]; // envoyées par l'entreprise, la couverture est photoUrl
   langue?: 'FR' | 'EN';
   traduit?: boolean; // false : titre, description ou lieu restés en français malgré langue=EN
   source: SourceOffre;

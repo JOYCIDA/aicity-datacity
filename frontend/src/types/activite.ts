@@ -5,7 +5,8 @@ export type Activite = {
   categorie: string; // code du backend : culture, gastronomie...
   categorieLibelle: string;
   description: string | null;
-  photo_url: string | null;
+  photo_url: string | null; // couverture
+  photos: string[]; // toutes les photos, la couverture d'abord (vide sans photo)
   photo_credit: string | null; // à afficher sous la photo (droit d'auteur)
   photo_alt: string | null; // description lue par les lecteurs d'écran
   non_traduit: boolean; // anglais demandé mais contenu resté en français : on l'indique

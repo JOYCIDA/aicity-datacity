@@ -164,10 +164,10 @@ export function ChoixPhotos({ photos, onChange, erreur }: Props) {
                 {p.refusee ? (
                   <span className="photo-etiquette photo-etiquette-refusee">
                     <ImageOff size={14} aria-hidden="true" />
-                    Refusée
+                    {i + 1} · Refusée
                   </span>
                 ) : (
-                  i === 0 && <span className="photo-etiquette">Couverture</span>
+                  <span className="photo-etiquette">{i === 0 ? '1 · Couverture' : i + 1}</span>
                 )}
               </div>
               <p className="t-legende secondaire photo-nom">

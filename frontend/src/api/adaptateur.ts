@@ -34,6 +34,12 @@ export function versActiviteOffre(offre: OffreApi, position: Position, explicati
   return activiteDepuisOffre(offre, distance, offre.trajetMinutes ?? minutesAPied(distance), explication, langue);
 }
 
+// La couverture d'abord, puis les autres photos envoyées par l'entreprise (sans doublon).
+function toutesLesPhotos(offre: OffreApi): string[] {
+  const autres = (offre.photos ?? []).map((p) => p.url).filter((u) => u !== offre.photoUrl);
+  return offre.photoUrl ? [offre.photoUrl, ...autres] : autres;
+}
+
 function activiteDepuisOffre(
   offre: OffreApi,
   distanceM: number,
@@ -49,6 +55,7 @@ function activiteDepuisOffre(
     categorieLibelle: langue === 'FR' ? offre.categorie.libelleFr : offre.categorie.libelleEn,
     description: offre.description,
     photo_url: offre.photoUrl,
+    photos: toutesLesPhotos(offre),
     photo_credit: offre.photoCredit ?? null,
     photo_alt: offre.photoAlt ?? null,
     non_traduit: langue === 'EN' && offre.traduit === false,
