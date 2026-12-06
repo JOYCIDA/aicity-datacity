@@ -1,5 +1,5 @@
 // UC2 : recommandation des cinq meilleures offres pour un temps libre donné.
-import { NB_RESULTATS, RAYON_DEFAUT_M, SCORE_MAX, SEUIL_ELARGISSEMENT } from '../config/scoring.js';
+import {  RAYON_DEFAUT_M, SCORE_MAX, SEUIL_ELARGISSEMENT } from '../config/scoring.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../prisma/client.js';
 import type { RecommandationDto } from '../schemas/citoyen.schema.js';
@@ -64,14 +64,10 @@ export async function recommander(dto: RecommandationDto, auteur: Auteur, mainte
     retenus = filtrer(candidats, demande, rayonM);
   }
 
-  const classes = classer(
-    retenus,
-    {
-      budgetMax: dto.budgetMax,
-      categoriesPreferees: await categoriesPreferees(auteur.utilisateurId, dto.categories),
-    },
-    NB_RESULTATS,
-  );
+  const classes = classer(retenus, {
+    budgetMax: dto.budgetMax,
+    categoriesPreferees: await categoriesPreferees(auteur.utilisateurId, dto.categories),
+  });
 
   // Mobile sans compte : rien n'est enregistré, hormis les compteurs anonymes du jour (RG19).
   if (auteur.anonyme) {

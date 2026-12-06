@@ -79,7 +79,7 @@ export function expliquer(c: CandidatEvalue & Note, langue: 'FR' | 'EN'): string
 }
 
 /** Note, trie et garde les `n` meilleures offres, avec leur explication FR et EN. */
-export function classer<C extends Candidat>(retenus: CandidatEvalue<C>[], ctx: ContexteNotation, n: number) {
+export function classer<C extends Candidat>(retenus: CandidatEvalue<C>[], ctx: ContexteNotation, n = Number.POSITIVE_INFINITY) {
   return retenus
     .map((c) => ({ ...c, ...noter(c, ctx) }))
     .sort(comparer)
