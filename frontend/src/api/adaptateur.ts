@@ -27,6 +27,16 @@ export function versActivite({ offre, distanceM, trajetMinutes, explication }: R
   return activiteDepuisOffre(offre, distanceM, trajetMinutes, explication, langue);
 }
 
+// Recherche faite autour du centre de Paris (rien autour, position refusée ou introuvable) : le temps
+// à pied et la marge comptés depuis l'Hôtel de Ville ne valent pas pour le citoyen, on les retire de
+// l'explication. Le vrai temps de trajet est dans « Comment y aller » sur la fiche.
+const MORCEAUX_A_PIED = [/^à \d+\s*min\s+à\s+pied$/i, /^\d+\s*min\s+walk$/i, /^il vous restera \d+\s*min$/i, /^\d+\s*min\s+to\s+spare$/i];
+export function depuisLeCentre(activite: Activite): Activite {
+  const morceaux = activite.explication.split(' · ').filter((m) => !MORCEAUX_A_PIED.some((r) => r.test(m.trim())));
+  const phrase = morceaux.join(' · ');
+  return { ...activite, depuis_centre: true, explication: phrase.charAt(0).toUpperCase() + phrase.slice(1) };
+}
+
 // Offre ouverte hors recherche (« À découvrir », « Cette semaine ») : distance et trajet du backend.
 // Calcul local, avec la même règle, seulement si le backend ne les a pas fournis.
 export function versActiviteOffre(offre: OffreApi, position: Position, explication: string, langue: Langue): Activite {

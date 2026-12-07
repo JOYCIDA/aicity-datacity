@@ -26,4 +26,5 @@ export type Activite = {
   source_url: string | null;
   date_maj: string; // JJ/MM/AAAA
   explication: string; // « Pourquoi cette proposition ? »
+  depuis_centre?: boolean; // recherche faite autour du centre de Paris : distance comptée depuis l’Hôtel de Ville
 };
