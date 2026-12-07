@@ -104,3 +104,19 @@ export const decouvertesSchema = z
     path: ['longitude'],
   });
 export type DecouvertesDto = z.infer<typeof decouvertesSchema>;
+
+/** « LAT,LNG » : deux nombres décimaux séparés par une virgule. */
+const coordonnees = z.string().transform((v, ctx) => {
+  const m = /^\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(v);
+  const latitude = m ? Number(m[1]) : NaN;
+  const longitude = m ? Number(m[2]) : NaN;
+  if (!m || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    ctx.addIssue({ code: 'custom', message: 'Attendu : LAT,LNG (ex. 48.8566,2.3522)' });
+    return z.NEVER;
+  }
+  return { latitude, longitude };
+});
+
+/** Trajets entre deux points : `?depart=LAT,LNG&arrivee=LAT,LNG`. */
+export const trajetsSchema = z.object({ depart: coordonnees, arrivee: coordonnees });
+export type TrajetsDto = z.infer<typeof trajetsSchema>;

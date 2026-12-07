@@ -104,6 +104,7 @@ couvre toutes les routes et se joue de bout en bout (`npx @usebruno/cli run --en
 | POST | `/api/citoyen/interpretations` `{ texte }` (texte jamais enregistré, RG3) | public |
 | GET | `/api/citoyen/offres?latitude=&longitude=&rayonM=&categorie=` (carte) | public |
 | GET | `/api/citoyen/offres/:id` (fiche, compte une vue) | public |
+| GET | `/api/citoyen/trajets?depart=LAT,LNG&arrivee=LAT,LNG` (transports, voiture, vélo, marche) | CITOYEN, session borne ou anonyme |
 
 Déroulé : préfiltre SQL (boîte englobante du rayon doublé, offres visibles) → filtres purs
 (`filtre.service.ts` : statut, catégories, budget, rayon, créneau) → si moins de 3 offres, rayon

@@ -28,6 +28,5 @@ export const SCORE_MAX =
   BAREME.marge.points;
 
 /** Nombre d'offres proposées, et seuil sous lequel le rayon est doublé une fois (RG12). */
-
 export const SEUIL_ELARGISSEMENT = 3;
 export const RAYON_DEFAUT_M = 1000;

@@ -41,6 +41,18 @@ const schema = z.object({
   // tous les visiteurs auraient l'adresse de Nginx et partageraient la même limite.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 
+  // --- Itinéraires (GET /citoyen/trajets) ---
+  // Clés à ne mettre que dans ce fichier .env : jamais dans le code ni sur GitHub.
+  // PRIM (Île-de-France Mobilités, calculateur Navitia) : transports en commun. Absente : mode TRANSPORTS omis.
+  PRIM_API_KEY: z.string().optional(),
+  PRIM_API_URL: z.string().default('https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia'),
+  // OpenRouteService (clé gratuite) : voiture, vélo et marche. Absente : ces trois modes sont omis.
+  ORS_API_KEY: z.string().optional(),
+  ORS_API_URL: z.string().default('https://api.openrouteservice.org'),
+  // Durée de la mémoire temporaire d'un trajet (minutes) : protège les quotas des deux fournisseurs.
+  TRAJETS_CACHE_MINUTES: z.coerce.number().min(0).max(120).default(10),
+  // Calculs de trajets par IP et par fenêtre de 15 minutes (une demande = jusqu'à 4 appels externes).
+  TRAJETS_MAX: z.coerce.number().int().min(1).default(120),
   // --- Traduction anglaise des offres importées ---
   // 'aucun' : les offres sans version anglaise restent en français (repli automatique).
   TRADUCTION_FOURNISSEUR: z.enum(['aucun', 'deepl']).default('aucun'),

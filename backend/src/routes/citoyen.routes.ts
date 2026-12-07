@@ -3,6 +3,7 @@ import * as compte from '../controllers/compteCitoyen.controller.js';
 import * as offresPubliques from '../controllers/offrePublique.controller.js';
 import * as recommandation from '../controllers/recommandation.controller.js';
 import * as session from '../controllers/session.controller.js';
+import * as trajet from '../controllers/trajet.controller.js';
 import * as signalement from '../controllers/signalement.controller.js';
 import {
   citoyenOuSession,
@@ -37,6 +38,10 @@ citoyenRouter.post('/sessions/anonyme', limiter(env.SESSIONS_ANONYMES_MAX, 15), 
 
 // Signalement d'un problème sur une offre : compte, borne ou session anonyme ; sans identité.
 citoyenRouter.post('/signalement', limiter(env.SIGNALEMENTS_MAX, 60), citoyenOuSession, signalement.signaler);
+
+// Itinéraires vers une offre (transports, voiture, vélo, marche) : compte, borne ou session anonyme.
+// Limité par adresse IP : chaque demande peut coûter jusqu'à quatre appels aux fournisseurs.
+citoyenRouter.get('/trajets', limiter(env.TRAJETS_MAX, 15), citoyenOuSession, trajet.lister);
 
 // Sessions de borne (UC1) : ouverture avec la clé de la borne, puis jeton de session.
 citoyenRouter.post('/sessions', exigerBorne, session.ouvrir);

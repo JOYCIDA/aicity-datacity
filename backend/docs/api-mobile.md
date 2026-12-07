@@ -48,6 +48,37 @@ prix → `PRIX_ERRONE`, lieu → `LIEU_INCORRECT`, annulée → `ANNULEE`, autre
 `404` si l'offre n'est pas visible. Aucune identité n'est enregistrée avec le signalement.
 Limite : 20 signalements par adresse IP et par heure (réglable, `SIGNALEMENTS_MAX`).
 
+## 5. Itinéraires vers une offre
+
+```http
+GET /api/citoyen/trajets?depart=48.8566,2.3522&arrivee=48.9062,2.4386
+Authorization: Bearer <jeton anonyme, CITOYEN ou de session borne>
+```
+
+Réponse `200` (`Cache-Control: no-store`) :
+
+```json
+{ "trajets": [
+  { "mode": "TRANSPORTS", "minutes": 32, "etapes": [
+      { "type": "PIED", "minutes": 4 },
+      { "type": "METRO", "ligne": "7", "couleur": "#F2A4B7", "direction": "La Courneuve", "minutes": 21 },
+      { "type": "PIED", "minutes": 7 } ] },
+  { "mode": "VOITURE", "minutes": 18, "distanceM": 9100 },
+  { "mode": "VELO", "minutes": 26, "distanceM": 7800 },
+  { "mode": "PIED", "minutes": 95, "distanceM": 7400 }
+] }
+```
+
+- `etapes[].type` : `PIED`, `METRO`, `RER`, `TRAIN`, `TRAM`, `BUS`, `FUNICULAIRE` ou `TRANSPORT`.
+- **Un mode qui ne répond pas est simplement absent** (clé non configurée, quota atteint, aucun itinéraire) :
+  l'appli affiche ce qu'elle reçoit. Sans aucune clé, `trajets` vaut `[]`.
+- `422` si `depart` ou `arrivee` n'est pas au format `LAT,LNG`. Limite : `TRAJETS_MAX` demandes par adresse IP et par 15 minutes.
+- Transports en commun : PRIM (Île-de-France Mobilités, clé `PRIM_API_KEY`). Voiture, vélo, marche : OpenRouteService (clé `ORS_API_KEY`).
+  Les clés ne sont que dans le `.env` du serveur.
+- **Vie privée** : la position n'est jamais enregistrée. Avant tout appel externe, le départ est arrondi à 3 décimales (~80 m)
+  et l'arrivée à 4 (~10 m). Chaque mode est gardé en mémoire `TRAJETS_CACHE_MINUTES` minutes (10 par défaut) sous ces
+  coordonnées arrondies, pour ménager les quotas.
+
 ## CORS
 
 Les origines autorisées sont dans `CORS_ORIGINS` (séparées par des virgules). Elles ne concernent que
