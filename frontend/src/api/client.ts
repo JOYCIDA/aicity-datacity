@@ -1,3 +1,4 @@
+import type { Position } from '../utils/position';
 import { API_URL } from '../config';
 import { Langue, TEXTES } from '../i18n';
 import { MotifSignalement } from '../types/signalement';
@@ -223,6 +224,20 @@ export async function chargerOffresSemaine(latitude: number, longitude: number):
 export function signalerVue(offreId: string): void {
   // Route dédiée (PR #46) : sans corps, réponse 204. L'ancien GET de la fiche comptait aussi la vue.
   requete(`/citoyen/offres/${encodeURIComponent(offreId)}/vue`, { method: 'POST' }).catch(() => {});
+}
+
+// « Comment y aller » : temps de trajet calculés par le backend (la clé du service d'itinéraires reste
+// sur le serveur). La position de départ sert au calcul et n'est pas enregistrée.
+export type ModeTrajet = 'TRANSPORTS' | 'VOITURE' | 'VELO' | 'PIED';
+export type EtapeTrajet = { type: string; ligne?: string; couleur?: string; direction?: string; minutes: number };
+export type TrajetApi = { mode: ModeTrajet; minutes: number; distanceM?: number; etapes?: EtapeTrajet[] };
+
+export async function chargerTrajets(depart: Position, arrivee: Position): Promise<TrajetApi[]> {
+  const point = (p: Position) => `${p.latitude.toFixed(5)},${p.longitude.toFixed(5)}`;
+  const r = await avecSession(() =>
+    requete<{ trajets: TrajetApi[] }>(`/citoyen/trajets?depart=${point(depart)}&arrivee=${point(arrivee)}`),
+  );
+  return Array.isArray(r?.trajets) ? r.trajets.filter((x) => Number.isFinite(x.minutes)) : [];
 }
 
 // Signalement d'un problème sur une offre : anonyme (compte, borne ou session anonyme), lu par l'administration.
