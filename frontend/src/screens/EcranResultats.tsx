@@ -11,6 +11,7 @@ import { Apparition, Squelette } from '../animations';
 import { recommander, ErreurApi } from '../api/client';
 import { versActivite } from '../api/adaptateur';
 import { obtenirPosition, Position, RemarquePosition } from '../utils/position';
+import { POSITION_PAR_DEFAUT } from '../config';
 import { formaterPrix, SEP } from '../utils/format';
 import { useLangue, useTextes } from '../i18n';
 import { Activite } from '../types/activite';
@@ -67,13 +68,23 @@ export default function EcranResultats({
   const charger = useCallback(async () => {
     setErreur(null);
     try {
-      const { position, remarque } = await obtenirPosition();
-      const r = await recommander({
-        ...position,
+      let { position, remarque } = await obtenirPosition();
+      const criteres = {
         tempsLibreMinutes: reponses.duree!,
         budgetMax: reponses.budget === undefined ? null : reponses.budget,
         categories: reponses.interets,
-      });
+      };
+      let r = await recommander({ ...position, ...criteres });
+      // Petite couronne (Villejuif, Saint-Denis…) : les activités sont dans Paris, rien à moins de 2 km.
+      // Plutôt qu'un écran vide, on cherche autour du centre de Paris, et on le dit.
+      if (r.resultats.length === 0 && remarque === null) {
+        const auCentre = await recommander({ ...POSITION_PAR_DEFAUT, ...criteres });
+        if (auCentre.resultats.length > 0) {
+          r = auCentre;
+          position = POSITION_PAR_DEFAUT;
+          remarque = 'rienAutour';
+        }
+      }
       onRecherche({
         activites: r.resultats.map((x) => versActivite(x, langue)),
         elargie: r.elargie,

@@ -230,6 +230,7 @@ const FR = {
     refusee: "Tu n’as pas autorisé l’accès à ta position : nous cherchons autour du centre de Paris.",
     horsParis: 'Tu sembles être hors de Paris : nous cherchons autour du centre de Paris.',
     introuvable: "Ta position n’a pas pu être trouvée : nous cherchons autour du centre de Paris.",
+    rienAutour: "Rien à moins de 2 km de toi : voici les activités du centre de Paris. Les distances sont comptées depuis l’Hôtel de Ville.",
   },
   fiche: {
     pourquoi: 'Pourquoi cette proposition ?',
@@ -512,6 +513,7 @@ const EN: Textes = {
     refusee: "You didn’t allow access to your location: we are searching around central Paris.",
     horsParis: 'You seem to be outside Paris: we are searching around central Paris.',
     introuvable: 'Your location could not be found: we are searching around central Paris.',
+    rienAutour: 'Nothing within 2 km of you: here are the activities in central Paris. Distances are measured from the Hôtel de Ville.',
   },
   fiche: {
     pourquoi: 'Why this suggestion?',
