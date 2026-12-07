@@ -23,6 +23,7 @@ import { useDesign } from '../design';
 import BoutonTerminer from '../components/BoutonTerminer';
 import GaleriePhotos from '../components/GaleriePhotos';
 import QrCode from '../components/QrCode';
+import Trajets, { lienItineraire } from '../components/Trajets';
 import { creneauAgenda, evenementQr, fichierIcs, lienGoogleAgenda, nomFichierIcs } from '../utils/agenda';
 
 type Props = {
@@ -68,7 +69,8 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
   };
   const large = d.mode === 'bureau';
   const IconeCategorie = ICONES_CATEGORIE[activite.categorie];
-  const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${activite.lat},${activite.lng}&travelmode=walking`;
+  // Lien partagé et QR code de la borne : itinéraire en transports en commun (le plus utile depuis plus loin).
+  const itineraire = lienItineraire(activite.lat, activite.lng, 'transit');
   const hauteurPhoto = large ? 420 : d.mode === 'borne' ? 640 : 280;
   // Sur téléphone et borne, la photo va d'un bord à l'autre ; le texte garde une marge.
   const marge = large ? 0 : d.px(espace.xl);
@@ -131,17 +133,9 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
             <Text style={[d.typo('corps'), styles.secondaire]}>{t.fiche.qrTexte}</Text>
           </View>
         </View>
-      ) : (
-        <Pressable
-          onPress={() => Linking.openURL(itineraire)}
-          accessibilityRole="link"
-          accessibilityLabel={t.fiche.yAllerA11y}
-          style={({ pressed }) => [styles.yAller, { minHeight: d.px(56), gap: d.px(espace.s) }, pressed && styles.appuye]}
-        >
-          <Navigation size={d.px(20)} color={couleurs.surPrimaire} />
-          <Text style={[d.typo('sousTitre'), styles.yAllerTexte]}>{t.fiche.yAller}</Text>
-        </Pressable>
-      )}
+      ) : null}
+      {/* Temps en transports, voiture, vélo et à pied ; chaque mode ouvre Google Maps (pas sur la borne). */}
+      <Trajets lat={activite.lat} lng={activite.lng} interactif={d.mode !== 'borne'} />
       {d.mode === 'borne' ? (
         <View style={[styles.qr, { padding: d.px(espace.l), gap: d.px(espace.l) }]}>
           <QrCode valeur={evenementQr(activite, creneau)} taille={d.px(168)} accessibilityLabel={t.fiche.qrAgendaA11y} />
