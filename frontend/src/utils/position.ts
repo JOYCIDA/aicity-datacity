@@ -4,7 +4,8 @@ import { POSITION_PAR_DEFAUT } from '../config';
 export type Position = { latitude: number; longitude: number };
 
 // Pourquoi on cherche autour du centre de Paris plutôt qu'autour du citoyen (texte dans i18n.ts).
-export type RemarquePosition = 'refusee' | 'horsParis' | 'introuvable';
+// rienAutour : position réelle, mais aucune activité autour (petite couronne) : on montre le centre de Paris.
+export type RemarquePosition = 'refusee' | 'horsParis' | 'introuvable' | 'rienAutour';
 export type ResultatPosition = { position: Position; remarque: RemarquePosition | null };
 
 // Les données couvrent Paris : au-delà, on cherche autour du centre.
