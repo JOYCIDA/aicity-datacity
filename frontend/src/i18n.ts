@@ -206,6 +206,8 @@ const FR = {
     carte: 'Carte',
     creneau: 'Créneau',
     categories: 'Catégories',
+    // Au-delà, les points se chevauchent : la carte ne montre que les premières, la liste garde tout.
+    premieres: (n: number) => `Sur la carte : les ${n} premières activités. Toutes sont dans la liste.`,
   },
   creneau: {
     titre: "Ce qu’il y a dans ton créneau",
@@ -487,6 +489,7 @@ const EN: Textes = {
     carte: 'Map',
     creneau: 'Time slot',
     categories: 'Categories',
+    premieres: (n) => `On the map: the first ${n} activities. All of them are in the list.`,
   },
   creneau: {
     titre: "What fits in your time slot",

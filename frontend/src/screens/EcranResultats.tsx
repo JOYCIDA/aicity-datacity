@@ -28,6 +28,10 @@ export type Recherche = {
 
 type Vue = 'liste' | 'carte' | 'creneau' | 'categories';
 
+// Sans limite côté backend, il peut y avoir plus de 100 résultats : au-delà de ce nombre, les points
+// numérotés se chevauchent. La carte garde les premiers (mêmes numéros que la liste).
+const CARTE_MAX = 20;
+
 type Props = {
   questions: Questions;
   reponses: Reponses;
@@ -122,7 +126,10 @@ export default function EcranResultats({
 
   const carte = recherche && (
     <View style={[styles.zoneCarte, large && styles.zoneCarteLarge]}>
-      <CarteGeo position={recherche.position} activites={recherche.activites} onOuvrir={onOuvrir} />
+      {n > CARTE_MAX && <Text style={[d.typo('legende'), styles.noteCarte]}>{t.carte.premieres(CARTE_MAX)}</Text>}
+      <View style={styles.cadreCarte}>
+        <CarteGeo position={recherche.position} activites={recherche.activites.slice(0, CARTE_MAX)} onOuvrir={onOuvrir} />
+      </View>
     </View>
   );
 
@@ -235,6 +242,8 @@ const styles = StyleSheet.create({
   listeBorne: { marginTop: 0 },
   zoneCarte: { flex: 1, marginTop: 16 },
   zoneCarteLarge: { marginTop: 0 },
+  cadreCarte: { flex: 1 },
+  noteCarte: { color: couleurs.texteSecondaire, marginBottom: espace.s },
   panneau: { flex: 1, marginTop: 16 },
   // flexBasis plutôt que flex: 0 (qui donne une largeur nulle sur le web).
   colonneListe: { flexGrow: 0, flexShrink: 0, flexBasis: 460, marginTop: 0 },
