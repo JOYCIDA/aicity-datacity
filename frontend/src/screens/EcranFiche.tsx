@@ -116,9 +116,9 @@ export default function EcranFiche({ activite, onSignaler, onTerminer }: Props) 
       <View style={{ gap: d.px(espace.xs) }}>
         <Text style={[d.typo('titre'), styles.texte]}>{formaterPrix(activite.prix, t)}</Text>
         <Text style={[d.typo('corps'), styles.secondaire]}>
-          {t.aPied(activite.trajet_min)}
-          {SEP}
-          {formaterDistance(activite.distance_m, t)}
+          {activite.depuis_centre
+            ? t.duCentre(formaterDistance(activite.distance_m, t))
+            : `${t.aPied(activite.trajet_min)}${SEP}${formaterDistance(activite.distance_m, t)}`}
         </Text>
       </View>
       {/* Sur la borne, personne ne part avec l'écran : l'itinéraire passe sur le téléphone par QR code. */}

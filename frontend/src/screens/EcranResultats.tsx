@@ -9,7 +9,7 @@ import BoutonTerminer from '../components/BoutonTerminer';
 import { Message, useDesign } from '../design';
 import { Apparition, Squelette } from '../animations';
 import { recommander, ErreurApi } from '../api/client';
-import { versActivite } from '../api/adaptateur';
+import { depuisLeCentre, versActivite } from '../api/adaptateur';
 import { obtenirPosition, Position, RemarquePosition } from '../utils/position';
 import { POSITION_PAR_DEFAUT } from '../config';
 import { formaterPrix, SEP } from '../utils/format';
@@ -86,7 +86,7 @@ export default function EcranResultats({
         }
       }
       onRecherche({
-        activites: r.resultats.map((x) => versActivite(x, langue)),
+        activites: r.resultats.map((x) => (remarque === null ? versActivite(x, langue) : depuisLeCentre(versActivite(x, langue)))),
         elargie: r.elargie,
         rayonM: r.rayonM,
         position,

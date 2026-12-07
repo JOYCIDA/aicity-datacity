@@ -20,7 +20,9 @@ export default function CarteActivite({ activite, numero, onPress, vedette = fal
   const t = useTextes();
   const d = useDesign();
   const prix = formaterPrix(activite.prix, t);
-  const distance = `${t.aPied(activite.trajet_min)}${SEP}${formaterDistance(activite.distance_m, t)}`;
+  const distance = activite.depuis_centre
+    ? t.duCentre(formaterDistance(activite.distance_m, t))
+    : `${t.aPied(activite.trajet_min)}${SEP}${formaterDistance(activite.distance_m, t)}`;
   const IconeCategorie = ICONES_CATEGORIE[activite.categorie];
   const vignette = d.px(104);
   // Vedette : photo sur toute la largeur de la carte, hauteur fixe pour garder la liste visible.
