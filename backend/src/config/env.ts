@@ -48,7 +48,7 @@ const schema = z.object({
   PRIM_API_URL: z.string().default('https://prim.iledefrance-mobilites.fr/marketplace/v2/navitia'),
   // OpenRouteService (clé gratuite) : voiture, vélo et marche. Absente : ces trois modes sont omis.
   ORS_API_KEY: z.string().optional(),
-  ORS_API_URL: z.string().default('https://api.openrouteservice.org'),
+  ORS_API_URL: z.string().default('https://api.heigit.org/openrouteservice'),
   // Durée de la mémoire temporaire d'un trajet (minutes) : protège les quotas des deux fournisseurs.
   TRAJETS_CACHE_MINUTES: z.coerce.number().min(0).max(120).default(10),
   // Calculs de trajets par IP et par fenêtre de 15 minutes (une demande = jusqu'à 4 appels externes).
