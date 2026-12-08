@@ -1,14 +1,10 @@
-import { Link } from 'react-router-dom';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import { useAuth } from '../auth';
-import { Logo } from '../composants/Logo';
-import { PiedDePage } from '../composants/PiedDePage';
-
-const CONTACT = import.meta.env.VITE_CONTACT_ADMIN ?? 'admin@aicity.fr';
+import { ShieldCheck } from 'lucide-react';
+import { PageTexte, type Section } from '../composants/PageTexte';
+import { CONTACT } from '../contact';
 
 // Chaque phrase doit rester vraie côté serveur (backend/) : à mettre à jour si le backend change
 // (durée de conservation, données enregistrées…).
-const SECTIONS: { titre: string; texte: string }[] = [
+const SECTIONS: Section[] = [
   {
     titre: 'Ce que vous voyez',
     texte:
@@ -34,51 +30,29 @@ const SECTIONS: { titre: string; texte: string }[] = [
     texte:
       'Les compteurs d’une offre sont conservés tant que l’offre existe et supprimés avec elle. Les informations de votre établissement sont conservées tant que votre compte existe.',
   },
+  {
+    titre: 'Où sont les données',
+    texte: 'Sur un serveur situé à Francfort, en Allemagne : elles restent dans l’Union européenne.',
+  },
+  {
+    titre: 'Vos droits',
+    texte: (
+      <>
+        Conformément au RGPD, vous pouvez accéder à vos données, les corriger ou demander leur suppression, ainsi que
+        celle de votre compte, en écrivant à <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. Vous pouvez aussi adresser
+        une réclamation à la CNIL (cnil.fr).
+      </>
+    ),
+  },
 ];
 
 export default function ViePrivee() {
-  const { utilisateur } = useAuth();
-  const connecte = utilisateur?.role === 'ENTREPRISE';
-
   return (
-    <div className="page-simple">
-      <header className="page-simple-entete">
-        <Logo />
-        <Link to={connecte ? '/' : '/connexion'} className="lien-fleche">
-          <ArrowLeft size={16} aria-hidden="true" />
-          {connecte ? 'Retour au tableau de bord' : 'Retour à la connexion'}
-        </Link>
-      </header>
-
-      <main className="page-lecture">
-        <article className="carte vie-privee">
-          <header className="vie-privee-entete">
-            <ShieldCheck size={24} aria-hidden="true" className="vie-privee-icone" />
-            <h1 className="t-titre">Vos données et celles des habitants</h1>
-          </header>
-          <p className="t-corps secondaire">
-            AiCity Pro vous permet de suivre l’audience de vos offres sans jamais exposer les habitants qui utilisent
-            AiCity. Voici précisément ce qui est enregistré et ce que vous pouvez voir.
-          </p>
-
-          {SECTIONS.map((s) => (
-            <section key={s.titre} className="vie-privee-section">
-              <h2 className="t-corps-fort">{s.titre}</h2>
-              <p className="t-corps secondaire">{s.texte}</p>
-            </section>
-          ))}
-
-          <section className="vie-privee-section">
-            <h2 className="t-corps-fort">Contact</h2>
-            <p className="t-corps secondaire">
-              Pour toute question sur vos données, ou pour demander leur suppression&nbsp;:{' '}
-              <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
-            </p>
-          </section>
-        </article>
-      </main>
-
-      <PiedDePage />
-    </div>
+    <PageTexte
+      icone={ShieldCheck}
+      titre="Vos données et celles des habitants"
+      intro="AiCity Pro vous permet de suivre l’audience de vos offres sans jamais exposer les habitants qui utilisent AiCity. Voici précisément ce qui est enregistré et ce que vous pouvez voir."
+      sections={SECTIONS}
+    />
   );
 }

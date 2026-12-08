@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { ShieldCheck, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { LiensLegaux } from './LiensLegaux';
 import { Logo } from './Logo';
 
 type Atout = { icone: LucideIcon; titre: string; texte: string };
@@ -43,12 +43,9 @@ export function MiseEnPageAuth({
       <main className="auth-principal">
         <div className="auth-colonne">
           {children}
-          <p className="auth-vie-privee t-legende">
-            <Link to="/vie-privee" className="pied-lien">
-              <ShieldCheck size={14} aria-hidden="true" />
-              Données et vie privée
-            </Link>
-          </p>
+          <div className="auth-vie-privee">
+            <LiensLegaux />
+          </div>
         </div>
       </main>
     </div>

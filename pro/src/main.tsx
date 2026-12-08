@@ -20,6 +20,8 @@ import NouvelleOffre from './pages/NouvelleOffre';
 import MotDePasseOublie from './pages/MotDePasseOublie';
 import TableauDeBord from './pages/TableauDeBord';
 import ViePrivee from './pages/ViePrivee';
+import MentionsLegales from './pages/MentionsLegales';
+import Conditions from './pages/Conditions';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -30,6 +32,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/inscription" element={<Inscription />} />
           <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
           <Route path="/vie-privee" element={<ViePrivee />} />
+          <Route path="/mentions-legales" element={<MentionsLegales />} />
+          <Route path="/conditions" element={<Conditions />} />
           {/* Espace connecté : barre latérale commune à toutes ces pages */}
           <Route
             element={
