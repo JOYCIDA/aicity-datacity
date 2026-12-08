@@ -679,7 +679,15 @@ a {
   min-height: 44px;
 }
 .auth-vie-privee {
-  text-align: center;
+  display: flex;
+  justify-content: center;
+}
+.liens-legaux {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--e-s);
 }
 .page-lecture {
   flex: 1;

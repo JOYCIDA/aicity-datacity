@@ -320,6 +320,10 @@ export default function Inscription() {
         <button type="submit" className="bouton bouton-primaire bouton-large" disabled={enCours} aria-busy={enCours}>
           {enCours ? 'Création du compte…' : 'Créer mon compte entreprise'}
         </button>
+        <p className="t-legende secondaire" style={{ textAlign: 'center' }}>
+          En créant un compte, vous acceptez les <Link to="/conditions">conditions d’utilisation</Link> et la{' '}
+          <Link to="/vie-privee">politique de données</Link> d’AiCity Pro.
+        </p>
         <p className="t-corps secondaire" style={{ textAlign: 'center' }}>
           Déjà un compte ? <Link to="/connexion">Se connecter</Link>
         </p>

@@ -1,9 +1,9 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Mail, ShieldCheck } from 'lucide-react';
 import { MiseEnPageAuth } from '../composants/MiseEnPageAuth';
+import { CONTACT } from '../contact';
 
 // Adresse de l'administration AiCity (modifiable dans .env.local).
-const CONTACT = import.meta.env.VITE_CONTACT_ADMIN ?? 'admin@aicity.fr';
 
 // Le backend ne sait pas encore envoyer de lien de réinitialisation par e-mail :
 // l'entreprise écrit à l'administration, qui vérifie son identité et réinitialise l'accès.
