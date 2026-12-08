@@ -18,7 +18,7 @@ import EcranSignalement from './src/screens/EcranSignalement';
 import EcranFin from './src/screens/EcranFin';
 import EcranSemaine from './src/screens/EcranSemaine';
 import EcranCompte from './src/screens/EcranCompte';
-import EcranViePrivee from './src/screens/EcranViePrivee';
+import EcranInfo from './src/screens/EcranInfo';
 import { CompteProvider, useCompte } from './src/compte';
 import { INACTIVITE_FIN_MS } from './src/config';
 import EtatChargement from './src/components/EtatChargement';
@@ -43,6 +43,8 @@ type Etape =
   | 'semaine'
   | 'compte'
   | 'viePrivee'
+  | 'mentions'
+  | 'cgu'
   | 'fin';
 
 // Le compte (facultatif, téléphone) est lu par toute l'appli : son fournisseur l'enveloppe.
@@ -116,6 +118,8 @@ function Appli() {
   // Borne laissée seule : sans aucun toucher pendant INACTIVITE_FIN_MS, la session se termine.
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
   const enParcours = etape !== 'accueil' && etape !== 'fin';
+  // Pages d'information du pied de l'accueil (pas besoin des questions pour les afficher).
+  const pageInfo = etape === 'viePrivee' || etape === 'mentions' || etape === 'cgu' ? etape : null;
   const relancerMinuteur = useCallback(() => {
     if (minuteur.current) clearTimeout(minuteur.current);
     if (enParcours) minuteur.current = setTimeout(terminer, INACTIVITE_FIN_MS);
@@ -150,6 +154,8 @@ function Appli() {
     semaine: 'accueil',
     compte: 'accueil',
     viePrivee: 'accueil',
+    mentions: 'accueil',
+    cgu: 'accueil',
   };
   const precedent = PRECEDENT[etape];
 
@@ -222,7 +228,7 @@ function Appli() {
                 onDecouvrir={ouvrirDecouverte}
                 onSemaine={() => setEtape('semaine')}
                 onCompte={() => setEtape('compte')}
-                onViePrivee={() => setEtape('viePrivee')}
+                onInfo={(page) => setEtape(page)}
                 onRaccourci={(categorie) => {
                   // Avec un compte : le budget habituel est repris (il reste modifiable).
                   setReponses({ ...reponses, interets: [categorie], ...(prefs ? { budget: prefs.budgetMax } : {}) });
@@ -232,7 +238,7 @@ function Appli() {
               />
             )}
 
-            {enParcours && etape !== 'viePrivee' && !questions && (
+            {enParcours && !pageInfo && !questions && (
               <View style={{ padding: 16 }}>
                 <EtatChargement
                   message={t.chargementQuestions}
@@ -343,7 +349,7 @@ function Appli() {
                 categories={questions?.categories ?? []}
                 budgets={questions?.budgets ?? []}
               />}
-            {etape === 'viePrivee' && <EcranViePrivee onRetour={retourAccueil} />}
+            {pageInfo && <EcranInfo page={pageInfo} onRetour={retourAccueil} />}
             {etape === 'fin' && <EcranFin onAccueil={retourAccueil} />}
           </Apparition>
         </SafeAreaView>

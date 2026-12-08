@@ -1,11 +1,12 @@
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions, Linking, ActivityIndicator, type TextStyle } from 'react-native';
-import { ArrowUpRight, CalendarDays, ChevronRight, Globe, ShieldCheck, UserRound } from 'lucide-react-native';
+import { ArrowUpRight, CalendarDays, ChevronRight, Globe, UserRound } from 'lucide-react-native';
 import AiCityLogo from '../components/AiCityLogo';
 import CitySkyline from '../components/CitySkyline';
 import Decouvertes from '../components/Decouvertes';
 import { OffreApi } from '../api/client';
 import { ICONES_CATEGORIE } from '../components/Icones';
-import { PRO_URL } from '../config';
+import { CONTACT_EMAIL, PRO_URL } from '../config';
+import { PageInfo } from './EcranInfo';
 import { modeEcran, sombre, polices, rayons, typo } from '../theme';
 import { Langue, LANGUES, TEXTES, useTextes } from '../i18n';
 import { useCompte } from '../compte';
@@ -21,13 +22,13 @@ type Props = {
   onDecouvrir: (offre: OffreApi) => void;
   onSemaine: () => void;
   onCompte: () => void;
-  onViePrivee: () => void;
+  onInfo: (page: PageInfo) => void; // pied de page : vie privée, mentions légales, CGU
 };
 
 // Écrit dans les deux langues : un touriste doit le reconnaître avant d'avoir changé de langue.
 const TITRE_LANGUE = 'Langue · Language';
 
-export default function EcranAccueil({ categories, erreur, onReessayer, onRaccourci, langue, onLangue, onDecouvrir, onSemaine, onCompte, onViePrivee }: Props) {
+export default function EcranAccueil({ categories, erreur, onReessayer, onRaccourci, langue, onLangue, onDecouvrir, onSemaine, onCompte, onInfo }: Props) {
   const t = useTextes();
   const { compte } = useCompte();
   // Sur téléphone, un logo plus petit laisse les envies visibles sans défiler.
@@ -182,17 +183,31 @@ export default function EcranAccueil({ categories, erreur, onReessayer, onRaccou
           </View>
         )}
 
-        {/* Données et vie privée : accessible à tout moment, borne comprise. */}
-        <View style={styles.pro}>
+        {/* Pied de page, comme sur un site : accessible à tout moment, borne comprise. */}
+        <View style={styles.pied} accessibilityRole="navigation">
+          {(['viePrivee', 'mentions', 'cgu'] as const).map((page) => (
+            <View key={page} style={styles.piedElement}>
+              <Pressable
+                onPress={() => onInfo(page)}
+                accessibilityRole="button"
+                accessibilityLabel={t[page].lienA11y}
+                hitSlop={4}
+                style={({ pressed }) => [styles.proLien, pressed && styles.proLienAppuye]}
+              >
+                <Text style={[styles.proLienTexte, texte(styles.proLienTexte)]}>{t[page].lien}</Text>
+              </Pressable>
+              <Text style={[styles.proTexte, texte(styles.proTexte)]} aria-hidden>·</Text>
+            </View>
+          ))}
+          {/* Sur la borne, pas de messagerie : l'adresse est lisible dans les mentions légales. */}
           <Pressable
-            onPress={onViePrivee}
-            accessibilityRole="button"
-            accessibilityLabel={t.viePrivee.lienA11y}
-            hitSlop={8}
+            onPress={() => (borne ? onInfo('mentions') : Linking.openURL(`mailto:${CONTACT_EMAIL}`).catch(() => {}))}
+            accessibilityRole="link"
+            accessibilityLabel={t.pied.contactA11y}
+            hitSlop={4}
             style={({ pressed }) => [styles.proLien, pressed && styles.proLienAppuye]}
           >
-            <ShieldCheck size={16} color={sombre.texte} strokeWidth={2} />
-            <Text style={styles.proLienTexte}>{t.viePrivee.lien}</Text>
+            <Text style={[styles.proLienTexte, texte(styles.proLienTexte)]}>{t.pied.contact}</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -268,6 +283,8 @@ const styles = StyleSheet.create({
   mention: { ...typo.corps, color: sombre.texteSecondaire, textAlign: 'center' },
   compte: { alignItems: 'center', gap: 2 },
   pro: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 6 },
+  pied: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 2 },
+  piedElement: { flexDirection: 'row', alignItems: 'center', columnGap: 2 },
   proTexte: { ...typo.legende, color: sombre.texteSecondaire },
   // 44 px de haut : zone tactile suffisante pour un lien texte.
   proLien: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4, borderRadius: rayons.s },
