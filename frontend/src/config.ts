@@ -5,6 +5,9 @@ export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000
 // À remplacer par l'adresse publique (EXPO_PUBLIC_PRO_URL) une fois le site en ligne.
 export const PRO_URL = process.env.EXPO_PUBLIC_PRO_URL ?? 'http://localhost:5173';
 
+// Adresse de contact affichée dans le pied de page et les mentions légales.
+export const CONTACT_EMAIL = 'aicity.contact@ai-city.tech';
+
 // Centre de Paris : utilisé si la position du citoyen est refusée, introuvable ou hors de Paris.
 // Sans aucune interaction pendant ce temps, la session se termine (borne laissée seule).
 export const INACTIVITE_FIN_MS = 3 * 60_000;
