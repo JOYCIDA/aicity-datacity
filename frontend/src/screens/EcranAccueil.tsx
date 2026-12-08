@@ -1,5 +1,5 @@
 import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions, Linking, ActivityIndicator, type TextStyle } from 'react-native';
-import { ArrowUpRight, CalendarDays, ChevronRight, Globe, UserRound } from 'lucide-react-native';
+import { ArrowUpRight, CalendarDays, ChevronRight, Globe, ShieldCheck, UserRound } from 'lucide-react-native';
 import AiCityLogo from '../components/AiCityLogo';
 import CitySkyline from '../components/CitySkyline';
 import Decouvertes from '../components/Decouvertes';
@@ -21,12 +21,13 @@ type Props = {
   onDecouvrir: (offre: OffreApi) => void;
   onSemaine: () => void;
   onCompte: () => void;
+  onViePrivee: () => void;
 };
 
 // Écrit dans les deux langues : un touriste doit le reconnaître avant d'avoir changé de langue.
 const TITRE_LANGUE = 'Langue · Language';
 
-export default function EcranAccueil({ categories, erreur, onReessayer, onRaccourci, langue, onLangue, onDecouvrir, onSemaine, onCompte }: Props) {
+export default function EcranAccueil({ categories, erreur, onReessayer, onRaccourci, langue, onLangue, onDecouvrir, onSemaine, onCompte, onViePrivee }: Props) {
   const t = useTextes();
   const { compte } = useCompte();
   // Sur téléphone, un logo plus petit laisse les envies visibles sans défiler.
@@ -180,6 +181,20 @@ export default function EcranAccueil({ categories, erreur, onReessayer, onRaccou
             </Pressable>
           </View>
         )}
+
+        {/* Données et vie privée : accessible à tout moment, borne comprise. */}
+        <View style={styles.pro}>
+          <Pressable
+            onPress={onViePrivee}
+            accessibilityRole="button"
+            accessibilityLabel={t.viePrivee.lienA11y}
+            hitSlop={8}
+            style={({ pressed }) => [styles.proLien, pressed && styles.proLienAppuye]}
+          >
+            <ShieldCheck size={16} color={sombre.texte} strokeWidth={2} />
+            <Text style={styles.proLienTexte}>{t.viePrivee.lien}</Text>
+          </Pressable>
+        </View>
       </ScrollView>
 
       <CitySkyline />

@@ -18,6 +18,7 @@ import EcranSignalement from './src/screens/EcranSignalement';
 import EcranFin from './src/screens/EcranFin';
 import EcranSemaine from './src/screens/EcranSemaine';
 import EcranCompte from './src/screens/EcranCompte';
+import EcranViePrivee from './src/screens/EcranViePrivee';
 import { CompteProvider, useCompte } from './src/compte';
 import { INACTIVITE_FIN_MS } from './src/config';
 import EtatChargement from './src/components/EtatChargement';
@@ -41,6 +42,7 @@ type Etape =
   | 'signalement'
   | 'semaine'
   | 'compte'
+  | 'viePrivee'
   | 'fin';
 
 // Le compte (facultatif, téléphone) est lu par toute l'appli : son fournisseur l'enveloppe.
@@ -147,6 +149,7 @@ function Appli() {
     signalement: 'fiche',
     semaine: 'accueil',
     compte: 'accueil',
+    viePrivee: 'accueil',
   };
   const precedent = PRECEDENT[etape];
 
@@ -219,6 +222,7 @@ function Appli() {
                 onDecouvrir={ouvrirDecouverte}
                 onSemaine={() => setEtape('semaine')}
                 onCompte={() => setEtape('compte')}
+                onViePrivee={() => setEtape('viePrivee')}
                 onRaccourci={(categorie) => {
                   // Avec un compte : le budget habituel est repris (il reste modifiable).
                   setReponses({ ...reponses, interets: [categorie], ...(prefs ? { budget: prefs.budgetMax } : {}) });
@@ -228,7 +232,7 @@ function Appli() {
               />
             )}
 
-            {enParcours && !questions && (
+            {enParcours && etape !== 'viePrivee' && !questions && (
               <View style={{ padding: 16 }}>
                 <EtatChargement
                   message={t.chargementQuestions}
@@ -339,6 +343,7 @@ function Appli() {
                 categories={questions?.categories ?? []}
                 budgets={questions?.budgets ?? []}
               />}
+            {etape === 'viePrivee' && <EcranViePrivee onRetour={retourAccueil} />}
             {etape === 'fin' && <EcranFin onAccueil={retourAccueil} />}
           </Apparition>
         </SafeAreaView>
